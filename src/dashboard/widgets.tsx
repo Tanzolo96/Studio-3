@@ -34,9 +34,9 @@ import { covers, frameWord } from '../engine/reducer';
 import { median, messagesFor, type Message } from '../engine/selectors';
 import { BASELINE_KG, shiftResponse, topCauses, yarnSaved } from '../engine/analytics';
 import { DAY, HOUR, dayMonth, hhmm, mill, millDayKey, timer } from '../engine/time';
-import { BarList, CountUp, Ring, ShiftBars } from '../ui/charts';
+import { BarList, ShiftBars } from '../ui/charts';
 import { cx } from '../ui/primitives';
-import { Compare, Drawer, FrameStrip, hints, since, StripLegend, type Hint } from './home';
+import { Compare, Drawer, FrameStrip, hints, StripLegend, type Hint } from './home';
 import { MessageList } from './Live';
 import { AlertCard, AlertStory } from './plant';
 
@@ -208,7 +208,7 @@ function Curve({ now: a, before: b, height }: { now: (number | null)[]; before: 
         </defs>
         {pb.length > 1 && <path d={smooth(pb)} fill="none" stroke="var(--neutral-state)" strokeWidth="1.5" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />}
         {pa.length > 1 && <path d={`${smooth(pa)} L${pa.at(-1)![0]},${height} L${pa[0][0]},${height} Z`} fill="url(#curve-fill)" className="anim-fade" />}
-        {pa.length > 1 && <path d={smooth(pa)} fill="none" stroke="var(--lime)" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={100} strokeDasharray={100} className="anim-draw" />}
+        {pa.length > 1 && <path d={smooth(pa)} fill="none" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={100} strokeDasharray={100} className="anim-draw" />}
       </svg>
       <span className="absolute top-0 right-0 flex flex-col items-end gap-1">
         {lastA !== undefined && <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px]"><span className="h-2.5 w-0.5 rounded-full bg-[var(--lime)]" />{Math.round(lastA as number)} min</span>}
@@ -218,27 +218,43 @@ function Curve({ now: a, before: b, height }: { now: (number | null)[]; before: 
   );
 }
 
-function Card({ icon, tint, title, aside, children, onOpen, className }: { icon: ReactNode; tint: string; title: string; aside?: ReactNode; children: ReactNode; onOpen?: () => void; className?: string }) {
+// ---------- one card grammar for every widget ----------
+// header (icon, title, period, open) → one number with its change → one caption → the chart, pinned to the
+// bottom in a band of the same height, so charts line up across a row.
+const VALUE = 'text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums';
+const CAPTION = 'text-[13px] leading-5 text-muted';
+const BAND = 'pt-6';
+
+function Card({ icon, title, period, value, delta, caption, children, onOpen, className }: { icon: ReactNode; title: string; period?: string; value?: ReactNode; delta?: ReactNode; caption?: ReactNode; children?: ReactNode; onOpen?: () => void; className?: string }) {
   const body = (
     <>
       <span className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2.5" data-tint={tint}>
-          <span className="text-ink">{icon}</span>
-          <span className="text-[16px] tracking-[-0.01em]">{title}</span>
+        <span className="flex min-w-0 items-center gap-2 text-muted">
+          {icon}
+          <span className="truncate text-[15px] text-ink">{title}</span>
         </span>
-        <span className="flex items-center gap-2">
-          {aside}
+        <span className="flex shrink-0 items-center gap-2">
+          {period && <span className="rounded-full bg-sunken px-2.5 py-1 text-[12px] text-muted">{period}</span>}
           {onOpen && (
-            <span className="grid size-9 place-items-center rounded-full bg-sunken text-ink transition-transform group-hover:rotate-45" aria-hidden>
-              <ArrowUpRight size={16} />
+            <span className="grid size-8 place-items-center rounded-full bg-sunken text-ink transition-transform group-hover:rotate-45" aria-hidden>
+              <ArrowUpRight size={14} />
             </span>
           )}
         </span>
       </span>
-      <span className="flex min-h-0 flex-1 flex-col">{children}</span>
+      {value !== undefined && (
+        <span className="mt-5 block">
+          <span className="flex items-baseline gap-3">
+            <span className={VALUE}>{value}</span>
+            {delta}
+          </span>
+          {caption && <span className={cx(CAPTION, 'mt-2 block')}>{caption}</span>}
+        </span>
+      )}
+      {children && <span className={cx('flex flex-col', value !== undefined ? BAND : 'mt-5 flex-1')}>{children}</span>}
     </>
   );
-  const cls = cx('flex h-full w-full min-w-0 flex-col gap-5 rounded-[var(--panel-radius)] bg-raised p-6 text-left', className);
+  const cls = cx('flex h-full w-full min-w-0 flex-col rounded-[var(--panel-radius)] bg-raised p-6 text-left', className);
   return onOpen ? (
     <button type="button" onClick={onOpen} className={cx(cls, 'group transition-transform hover:-translate-y-0.5')}>
       {body}
@@ -247,6 +263,43 @@ function Card({ icon, tint, title, aside, children, onOpen, className }: { icon:
     <div className={cls}>{body}</div>
   );
 }
+
+/** Thin horizontal bars, the one bar style used across the board. */
+function HBars({ rows, max: maxIn, marker }: { rows: { label: string; value: number; tone?: 'lime' | 'critical' | 'muted'; to?: string; text?: string }[]; max?: number; marker?: { at: number; label: string } }) {
+  const max = Math.max(maxIn ?? 0, marker?.at ?? 0, ...rows.map((r) => r.value), 1);
+  return (
+    <span className="relative flex flex-col gap-3">
+      {rows.map((r, i) => {
+        const bar = (
+          <span className="grid grid-cols-[96px_minmax(0,1fr)_44px] items-center gap-3 text-[13px]">
+            <span className="truncate text-muted">{r.label}</span>
+            <span className="relative h-2 rounded-full bg-sunken">
+              <span
+                className="anim-grow-x absolute inset-y-0 left-0 rounded-full"
+                style={{ width: `${Math.max(3, (r.value / max) * 100)}%`, background: r.tone === 'lime' ? 'var(--lime)' : r.tone === 'critical' ? 'var(--critical)' : r.tone === 'muted' ? 'var(--neutral-state)' : 'var(--v4)', ...stagger(i) }}
+              />
+            </span>
+            <span className="text-right tabular-nums">{r.text ?? r.value}</span>
+          </span>
+        );
+        return r.to ? (
+          <Link key={r.label} to={r.to} className="rounded-[6px] hover:opacity-80">
+            {bar}
+          </Link>
+        ) : (
+          <span key={r.label}>{bar}</span>
+        );
+      })}
+      {marker && (
+        <span className="pointer-events-none absolute -top-2 -bottom-2 left-[108px] right-[56px]" aria-hidden>
+          <span className="absolute inset-y-0 border-l border-dashed border-critical" style={{ left: `${(marker.at / max) * 100}%` }} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+const DAYS3 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // ---------- the library ----------
 type Ctx = { s: MillState; now: number; user: User; d: Data; frames: string[]; open: (p: Panel) => void; size: Size; nav: ReturnType<typeof useNavigate> };
@@ -259,26 +312,12 @@ const REG: Record<WidgetId, Def> = {
     icon: Grid,
     sizes: [3, 2],
     render: ({ s, now, d, frames, open, nav, user }) => (
-      <div className="flex h-full flex-col gap-5 rounded-[var(--panel-radius)] border border-line bg-raised p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <span className="grid size-12 place-items-center rounded-full bg-ok-soft text-ok">
-              <Checkmark size={26} />
-            </span>
-            <div>
-              <p className="t-alert">{user.role === 'supervisor' ? `Your ${frames.length} frames are running` : `All ${frames.length} frames running`}</p>
-              <p className="t-small text-muted">{d.retest ? `${d.retest} fixed, waiting for the lab re-test` : 'No failed test is waiting for anyone'}</p>
-            </div>
-          </div>
-          {d.lastClosed && (
-            <button type="button" onClick={() => open('activity')} className="t-small flex items-center gap-2 rounded-full bg-sunken px-4 py-2 text-muted hover:text-ink">
-              Last alert closed {since(now - d.lastClosed)} <ChevronRight size={14} />
-            </button>
-          )}
-        </div>
-        <FrameStrip s={s} now={now} frames={frames} big={frames.length <= 12} onOpen={(t, id) => (t ? nav(`/dashboard/tickets/${t.id}`) : nav(`/dashboard/tickets?frame=${id}&tab=all`))} />
-        <StripLegend />
-      </div>
+      <Card icon={<Grid size={16} />} title="Frames" value={user.role === 'supervisor' ? `${frames.length} running` : `All ${frames.length} running`} caption={d.retest ? `${d.retest} fixed, waiting for the lab re-test` : 'No failed test is waiting for anyone'} onOpen={() => open('activity')}>
+        <FrameStrip s={s} now={now} frames={frames} big={false} onOpen={(t, id) => (t ? nav(`/dashboard/tickets/${t.id}`) : nav(`/dashboard/tickets?frame=${id}&tab=all`))} />
+        <span className="mt-4 block">
+          <StripLegend />
+        </span>
+      </Card>
     ),
   },
   start: {
@@ -286,22 +325,19 @@ const REG: Record<WidgetId, Def> = {
     desc: 'How fast someone takes an alert, against the 5 minute target.',
     icon: Time,
     sizes: [1, 2],
-    render: ({ d, open, size }) => {
+    render: ({ d, open }) => {
       const m = d.start !== undefined ? d.start / 60000 : undefined;
       const bad = m !== undefined && m > 5;
       return (
-        <Card icon={<Time size={16} />} tint="bg-ok-soft text-ok" title="Time to “I’m fixing”" aside={<Delta ms={d.startDelta} />} onOpen={() => open('start')}>
-          <span className="flex flex-1 items-center justify-between gap-4">
-            <span>
-              <span className={cx('t-stat block', bad ? 'text-critical' : 'text-ink')}>{m !== undefined ? <CountUp value={m * 60} format={(v) => timer(v * 1000)} /> : '–'}</span>
-              <span className={cx('t-small block', bad ? 'text-critical' : 'text-ok')}>{m === undefined ? 'No alerts yet' : `${d.onTime} of ${d.starts} within 5 min`}</span>
-            </span>
-            <Ring value={Math.min(m ?? 0, 5)} max={5} size={size > 1 ? 96 : 80} color={bad ? 'var(--critical)' : 'var(--ok)'} label="Share of the 5 minute target used">
-              <span className="text-center leading-tight">
-                <span className="t-data block text-[12px]">{m !== undefined ? `${Math.round(Math.min(m, 5) / 5 * 100)}%` : '–'}</span>
-                <span className="block text-[10px] text-muted">of 5:00</span>
-              </span>
-            </Ring>
+        <Card icon={<Time size={16} />} title="Time to “I’m fixing”" period={PERIOD_WORD[d.days]} value={m !== undefined ? timer(m * 60000) : '–'} delta={<Delta ms={d.startDelta} />} caption={`${d.onTime} of ${d.starts} within the 5 min target`} onOpen={() => open('start')}>
+          <span className="relative h-2 rounded-full bg-sunken">
+            <span className="anim-grow-x absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, ((m ?? 0) / 10) * 100)}%`, background: bad ? 'var(--critical)' : 'var(--lime)' }} />
+            <span className="absolute -top-1.5 -bottom-1.5 left-1/2 border-l border-dashed border-[var(--line-strong)]" />
+          </span>
+          <span className="mt-2 flex justify-between text-[12px] text-muted">
+            <span>0</span>
+            <span>5:00 target</span>
+            <span>10:00</span>
           </span>
         </Card>
       );
@@ -309,14 +345,13 @@ const REG: Record<WidgetId, Def> = {
   },
   fix: {
     title: 'Fixing time',
-    desc: 'Typical time from “I’m fixing” to fixed, with a 4-week trend.',
+    desc: 'Typical time from “I’m fixing” to fixed, against the period before.',
     icon: Tools,
     sizes: [1, 2],
-    render: ({ d, open, size }) => (
-      <Card icon={<Tools size={16} />} tint="bg-major-soft text-major" title="Fixing time" aside={<Delta ms={d.fixDelta} />} onOpen={() => open('fix')}>
-        <span className="t-stat">{d.fix !== undefined ? <CountUp value={d.fix / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'}</span>
-        <Curve now={d.weeks} before={d.weeksBefore} height={size > 1 ? 120 : 96} />
-        <span className="t-small flex items-center gap-4 text-muted">
+    render: ({ d, open }) => (
+      <Card icon={<Tools size={16} />} title="Fixing time" period={PERIOD_WORD[d.days]} value={d.fix !== undefined ? `${Math.round(d.fix / 60000)} min` : '–'} delta={<Delta ms={d.fixDelta} />} caption="Typical time from “I’m fixing” to fixed" onOpen={() => open('fix')}>
+        <Curve now={d.weeks} before={d.weeksBefore} height={104} />
+        <span className="mt-3 flex items-center gap-4 text-[12px] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full bg-[var(--lime)]" />This {PERIOD_UNIT[d.days]}</span>
           <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-[var(--neutral-state)]" />The one before</span>
         </span>
@@ -331,24 +366,14 @@ const REG: Record<WidgetId, Def> = {
     render: ({ d, open }) => (
       <Card
         icon={<Scales size={16} />}
-        tint="bg-brand-soft text-brand-text"
         title="Yarn before the fix"
-        aside={d.kg ? <span className="t-small-strong rounded-full bg-ok-soft px-2 py-0.5 text-ok">−{Math.round(((BASELINE_KG - d.kg) / BASELINE_KG) * 100)}%</span> : null}
+        period={PERIOD_WORD[d.days]}
+        value={d.kg ? `${Math.round(d.kg)} kg` : '–'}
+        delta={d.kg ? <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[12px] font-medium text-[var(--lime-text)]">−{Math.round(((BASELINE_KG - d.kg) / BASELINE_KG) * 100)}%</span> : null}
+        caption="Off-spec yarn per critical alert"
         onOpen={() => open('yarn')}
       >
-        <span className="t-stat">{d.kg ? <CountUp value={d.kg} format={(v) => `${Math.round(v)} kg`} /> : '–'}</span>
-        <span className="mt-3 flex flex-col gap-2">
-          <span className="t-small flex items-center gap-3">
-            <span className="w-24 shrink-0 whitespace-nowrap text-muted">QC Alert</span>
-            <span className="h-2.5 flex-1 rounded-full bg-sunken">
-              <span className="anim-grow-x block h-full rounded-full bg-[var(--ok)]" style={{ width: `${((d.kg ?? 0) / BASELINE_KG) * 100}%` }} />
-            </span>
-          </span>
-          <span className="t-small flex items-center gap-3">
-            <span className="w-24 shrink-0 whitespace-nowrap text-muted">Phone calls</span>
-            <span className="h-2.5 flex-1 rounded-full bg-[var(--neutral-state)] opacity-40" />
-          </span>
-        </span>
+        <HBars rows={[{ label: 'With QC Alert', value: Math.round(d.kg ?? 0), tone: 'lime', text: `${Math.round(d.kg ?? 0)}` }, { label: 'Phone calls', value: BASELINE_KG, tone: 'muted' }]} max={BASELINE_KG} />
       </Card>
     ),
   },
@@ -358,19 +383,19 @@ const REG: Record<WidgetId, Def> = {
     icon: Idea,
     sizes: [3, 2, 1],
     render: ({ d, size }) => (
-      <Card icon={<Idea size={16} />} tint="bg-ai-soft text-ai" title="Worth a look">
+      <Card icon={<Idea size={16} />} title="Worth a look" period={PERIOD_WORD[d.days]}>
         {d.hints.length ? (
           <span className={cx('grid gap-3', size === 3 ? 'md:grid-cols-3' : size === 2 ? 'md:grid-cols-2' : '')}>
             {d.hints.map((h: Hint) => (
-              <Link key={h.key} to={h.to} className="group flex items-center gap-4 rounded-[14px] bg-sunken px-4 py-3 transition-colors hover:bg-[var(--grid)]">
-                <span className="t-section shrink-0 tabular-nums">{h.big}</span>
-                <span className="t-small min-w-0 flex-1">{h.text}</span>
+              <Link key={h.key} to={h.to} className="group flex items-center gap-4 rounded-[18px] bg-sunken px-5 py-4 transition-colors hover:bg-[var(--grid)]">
+                <span className="w-16 shrink-0 text-[22px] font-medium tracking-[-0.02em] tabular-nums">{h.big}</span>
+                <span className="min-w-0 flex-1 text-[14px]">{h.text}</span>
                 <ArrowRight size={16} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
               </Link>
             ))}
           </span>
         ) : (
-          <span className="t-small text-muted">Nothing stands out this month.</span>
+          <span className={CAPTION}>Nothing stands out.</span>
         )}
       </Card>
     ),
@@ -381,38 +406,26 @@ const REG: Record<WidgetId, Def> = {
     icon: Activity,
     sizes: [1, 2, 3],
     render: ({ d, open }) => (
-      <Card
-        icon={<Activity size={16} />}
-        tint="bg-brand-soft text-brand-text"
-        title="Today’s activity"
-        aside={
-          <button type="button" onClick={() => open('activity')} className="t-small-strong flex items-center gap-1 text-brand-text hover:underline">
-            {d.activity.length} today <ChevronRight size={14} />
-          </button>
-        }
-      >
-        {d.activity.length ? (
-          <ul className="flex flex-col gap-1">
-            {d.activity.slice(0, 5).map((m, i) => {
+      <Card icon={<Activity size={16} />} title="Today’s activity" period="today" value={d.activity.length} caption={d.activity.length ? 'messages sent and answered' : 'Quiet today'} onOpen={() => open('activity')}>
+        {d.activity.length > 0 && (
+          <ul className="flex flex-col divide-y divide-[var(--line)]">
+            {d.activity.slice(0, 4).map((m, i) => {
               const fixed = /fixed|closed|passed/i.test(m.text);
-              const chip = m.dir === 'out' ? { w: 'Sent', c: 'bg-[var(--brand)]' } : fixed ? { w: 'Done', c: 'bg-[var(--lime)]' } : { w: 'Answer', c: 'bg-[var(--v5)]' };
+              const chip = m.dir === 'out' ? { w: 'Sent', c: 'bg-[var(--v4)]' } : fixed ? { w: 'Done', c: 'bg-[var(--lime)]' } : { w: 'Answer', c: 'bg-[var(--v5)]' };
               return (
-                <li key={i} className="anim-in grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-1.5" style={stagger(i)}>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[14px]">{m.dir === 'out' ? m.who.split(',')[0] : m.who.split(',')[0]}</span>
-                    <span className="t-small block truncate text-muted">{m.t ? `${m.t.frameId} · ` : ''}{m.text}</span>
+                <li key={i} className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                  <span className="t-data text-[12px] text-muted">{hhmm(m.at)}</span>
+                  <span className="min-w-0 truncate text-[13px]">
+                    {m.who.split(',')[0]} <span className="text-muted">· {m.t?.frameId}</span>
                   </span>
-                  <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-[12px]">
+                  <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-0.5 text-[12px]">
                     <span className={cx('size-1.5 rounded-full', chip.c)} />
                     {chip.w}
                   </span>
-                  <span className="t-data w-11 text-right text-[12px] text-muted">{hhmm(m.at)}</span>
                 </li>
               );
             })}
           </ul>
-        ) : (
-          <span className="t-small text-muted">Quiet today.</span>
         )}
       </Card>
     ),
@@ -425,14 +438,14 @@ const REG: Record<WidgetId, Def> = {
     render: ({ d, now, open }) => {
       const today = mill(millDayKey(now));
       const lead = (new Date(d.days35[0].from + 5.5 * HOUR).getUTCDay() + 6) % 7;
-      const shade = (n: number) => (n === 0 ? 'bg-sunken text-muted' : n === 1 ? 'bg-[var(--v2)] text-ink' : n === 2 ? 'bg-[var(--v4)] text-white' : 'bg-critical text-on-critical');
+      const bad = d.days35.filter((x) => x.n >= 3).length;
+      const quiet = d.days35.filter((x) => x.n === 0).length;
+      const shade = (n: number) => (n === 0 ? 'var(--surface-sunken)' : n === 1 ? 'var(--v2)' : n === 2 ? 'var(--v4)' : 'var(--critical)');
       return (
-        <Card icon={<Calendar size={16} />} tint="bg-sunken text-ink" title="Alerts calendar" aside={<span className="t-small text-muted">last 5 weeks</span>}>
-          <span className="grid grid-cols-7 gap-1 text-center">
-            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, i) => (
-              <span key={i} className="t-small text-[11px] text-muted">
-                {x}
-              </span>
+        <Card icon={<Calendar size={16} />} title="Alerts calendar" period="5 weeks" value={bad} caption={`day${bad === 1 ? '' : 's'} with 3 or more alerts · ${quiet} quiet days`}>
+          <span className="grid grid-cols-7 gap-1.5">
+            {DAYS3.map((x) => (
+              <span key={x} className="text-center text-[11px] text-muted">{x[0]}</span>
             ))}
             {Array.from({ length: lead }, (_, i) => (
               <span key={`l${i}`} />
@@ -443,17 +456,16 @@ const REG: Record<WidgetId, Def> = {
                 type="button"
                 onClick={() => open({ day: x.from })}
                 title={`${dayMonth(x.from)}: ${x.n} alert${x.n === 1 ? '' : 's'}`}
-                style={stagger(i)}
-                className={cx('anim-pop grid h-7 place-items-center rounded-[7px] text-[11px] font-semibold tabular-nums transition-transform hover:scale-110', shade(x.n), x.from === today && 'ring-2 ring-[var(--ink)]')}
-              >
-                {new Date(x.from + 5.5 * HOUR).getUTCDate()}
-              </button>
+                aria-label={`${dayMonth(x.from)}, ${x.n} alerts`}
+                style={{ background: shade(x.n), ...stagger(i) }}
+                className={cx('anim-pop h-4 rounded-[5px] transition-transform hover:scale-110', x.from === today && 'ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--surface-raised)]')}
+              />
             ))}
           </span>
-          <span className="t-small mt-3 flex gap-3 text-muted">
-            <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-[var(--v2)]" />1</span>
-            <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-[var(--v4)]" />2</span>
-            <span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-critical" />3+</span>
+          <span className="mt-3 flex items-center gap-3 text-[12px] text-muted">
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--v2)]" />1</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--v4)]" />2</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-critical" />3+</span>
           </span>
         </Card>
       );
@@ -465,28 +477,30 @@ const REG: Record<WidgetId, Def> = {
     icon: EarthFilled,
     sizes: [1, 2],
     render: ({ d }) => {
-      const max = Math.max(1, ...d.heat.flat());
-      const shade = (n: number) => (n === 0 ? 'var(--v1)' : n / max <= 0.25 ? 'var(--v2)' : n / max <= 0.5 ? 'var(--v3)' : n / max <= 0.75 ? 'var(--v4)' : 'var(--v5)');
+      const flat = d.heat.flatMap((row, r) => row.map((n, c) => ({ n, r, c })));
+      const busiest = flat.reduce((m, x) => (x.n > m.n ? x : m), flat[0]);
+      const max = Math.max(1, busiest.n);
+      const shade = (n: number) => (n === 0 ? 'var(--v1)' : n / max <= 0.34 ? 'var(--v2)' : n / max <= 0.67 ? 'var(--v3)' : 'var(--v5)');
       return (
-        <Card icon={<Time size={18} />} tint="" title="Alerts by time" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
-          <span className="grid grid-cols-[40px_repeat(7,minmax(0,1fr))] gap-1.5" role="img" aria-label="Alerts by weekday and time of day">
+        <Card icon={<Time size={16} />} title="Alerts by time" period={PERIOD_WORD[d.days]} value={busiest.n ? `${DAYS3[busiest.c]} ${String(busiest.r * 4).padStart(2, '0')}:00` : '–'} caption={busiest.n ? `busiest time · ${busiest.n} alert${busiest.n === 1 ? '' : 's'}` : 'No alerts'}>
+          <span className="grid grid-cols-[34px_repeat(7,minmax(0,1fr))] gap-1.5" role="img" aria-label="Alerts by weekday and time of day">
             <span />
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
-              <span key={w} className="text-center text-[11px] text-muted">{w}</span>
+            {DAYS3.map((w) => (
+              <span key={w} className="text-center text-[11px] text-muted">{w[0]}</span>
             ))}
             {d.heat.map((row, r) => (
               <span key={r} className="contents">
-                <span className="self-center text-[11px] text-muted">{String(r * 4).padStart(2, '0')}:00</span>
+                <span className="self-center text-[11px] leading-none text-muted">{String(r * 4).padStart(2, '0')}</span>
                 {row.map((n, c) => (
-                  <span key={c} title={`${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][c]} ${String(r * 4).padStart(2, '0')}–${String(r * 4 + 4).padStart(2, '0')}: ${n} alert${n === 1 ? '' : 's'}`} className="anim-pop h-6 rounded-[7px]" style={{ background: shade(n), ...stagger(r * 7 + c) }} />
+                  <span key={c} title={`${DAYS3[c]} ${String(r * 4).padStart(2, '0')}–${String(r * 4 + 4).padStart(2, '0')}: ${n}`} className="anim-pop h-4 rounded-[5px]" style={{ background: shade(n), ...stagger(r * 7 + c) }} />
                 ))}
               </span>
             ))}
           </span>
-          <span className="flex items-center justify-end gap-1.5 text-[11px] text-muted">
+          <span className="mt-3 flex items-center justify-end gap-1.5 text-[12px] text-muted">
             Less
-            {['var(--v1)', 'var(--v2)', 'var(--v3)', 'var(--v4)', 'var(--v5)'].map((c) => (
-              <span key={c} className="size-3 rounded-[4px]" style={{ background: c }} />
+            {['var(--v1)', 'var(--v2)', 'var(--v3)', 'var(--v5)'].map((c) => (
+              <span key={c} className="size-2.5 rounded-[3px]" style={{ background: c }} />
             ))}
             More
           </span>
@@ -496,37 +510,35 @@ const REG: Record<WidgetId, Def> = {
   },
   causes: {
     title: 'Causes',
-    desc: 'What the fix reports blamed this month, as a donut.',
+    desc: 'What the fix reports blamed.',
     icon: ChartPie,
     sizes: [1, 2],
-    render: ({ d, size }) => (
-      <Card icon={<ChartPie size={16} />} tint="bg-data-soft text-ink" title="Causes" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
-        {d.causes.length ? (
-          <span className="flex flex-1 items-center gap-5 py-1">
-            <span className="relative">
-              <Donut items={d.causes} size={size > 1 ? 140 : 112} />
-              <span className="absolute inset-0 grid place-items-center text-center">
-                <span>
-                  <span className="t-section block tabular-nums">{d.month.length}</span>
-                  <span className="t-small text-muted">faults</span>
-                </span>
+    render: ({ d }) => {
+      const total = d.causes.reduce((n, c) => n + c.value, 0);
+      const top = d.causes[0];
+      return (
+        <Card icon={<ChartPie size={16} />} title="Causes" period={PERIOD_WORD[d.days]} value={top ? top.name : '–'} caption={top ? `${top.value} of ${total} fixes · the top cause` : 'No fix reports yet'}>
+          {total > 0 && (
+            <>
+              <span className="flex h-2 gap-1 overflow-hidden rounded-full" role="img" aria-label={d.causes.map((c) => `${c.name} ${c.value}`).join(', ')}>
+                {d.causes.map((c, i) => (
+                  <span key={c.name} className="anim-grow-x h-full rounded-full" style={{ width: `${(c.value / total) * 100}%`, background: PALETTE[i % PALETTE.length], ...stagger(i) }} />
+                ))}
               </span>
-            </span>
-            <span className="flex min-w-0 flex-col gap-1.5">
-              {d.causes.map((x, i) => (
-                <span key={x.name} className="t-small flex items-center gap-2">
-                  <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: PALETTE[i % PALETTE.length] }} />
-                  <span className="truncate">{x.name}</span>
-                  <span className="ml-auto pl-2 tabular-nums text-muted">{x.value}</span>
-                </span>
-              ))}
-            </span>
-          </span>
-        ) : (
-          <span className="t-small text-muted">No fix reports yet.</span>
-        )}
-      </Card>
-    ),
+              <span className="mt-4 grid grid-cols-2 gap-x-5 gap-y-2">
+                {d.causes.map((c, i) => (
+                  <span key={c.name} className="flex items-center gap-2 text-[13px]">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
+                    <span className="truncate text-muted">{c.name}</span>
+                    <span className="ml-auto tabular-nums">{c.value}</span>
+                  </span>
+                ))}
+              </span>
+            </>
+          )}
+        </Card>
+      );
+    },
   },
   parts: {
     title: 'Parts fixed most',
@@ -534,8 +546,8 @@ const REG: Record<WidgetId, Def> = {
     icon: Tools,
     sizes: [1, 2],
     render: ({ d }) => (
-      <Card icon={<Tools size={16} />} tint="bg-sunken text-ink" title="Parts fixed most">
-        {d.parts.length ? <BarList items={d.parts} /> : <span className="t-small text-muted">No fix reports yet.</span>}
+      <Card icon={<Tools size={16} />} title="Parts fixed most" period={PERIOD_WORD[d.days]} value={d.parts[0]?.name ?? '–'} caption={d.parts[0] ? `${d.parts[0].value} fixes` : 'No fix reports yet'}>
+        <HBars rows={d.parts.slice(0, 4).map((p, i) => ({ label: p.name, value: p.value, tone: i === 0 ? 'lime' : undefined }))} />
       </Card>
     ),
   },
@@ -544,34 +556,25 @@ const REG: Record<WidgetId, Def> = {
     desc: 'Time to “I’m fixing” for shifts A, B and C against the 5 minute limit.',
     icon: Group,
     sizes: [1, 2],
-    render: ({ d }) => (
-      <Card icon={<Group size={16} />} tint="bg-sunken text-ink" title="By shift" aside={<span className="t-small text-muted">to “I’m fixing”</span>}>
-        <span className="block pt-6">
-          <ShiftBars rows={d.shifts} limit={5} label="Minutes to start fixing, by shift" />
-        </span>
-      </Card>
-    ),
+    render: ({ d }) => {
+      const slow = [...d.shifts].filter((x) => x.mins !== null).sort((a, b) => b.mins! - a.mins!)[0];
+      return (
+        <Card icon={<Group size={16} />} title="By shift" period={PERIOD_WORD[d.days]} value={slow ? `${slow.shift} shift` : '–'} caption={slow ? `slowest to start fixing · ${slow.mins!.toFixed(1)} min` : 'No alerts'}>
+          <HBars rows={d.shifts.map((x) => ({ label: `${x.shift} shift`, value: x.mins ?? 0, tone: (x.mins ?? 0) > 5 ? 'critical' : undefined, text: x.mins === null ? '–' : `${x.mins.toFixed(1)}m` }))} max={10} marker={{ at: 5, label: '5 min' }} />
+        </Card>
+      );
+    },
   },
   repeat: {
     title: 'Frames that repeat',
-    desc: 'Frames with the most critical and major alerts this month.',
+    desc: 'Frames with the most critical and major alerts.',
     icon: Repeat,
     sizes: [1, 2],
     render: ({ d }) => {
-      const max = Math.max(1, ...d.repeats.map(([, n]) => n));
+      const [f, n] = d.repeats[0] ?? [];
       return (
-        <Card icon={<Repeat size={16} />} tint="bg-critical-soft text-critical" title="Frames that repeat" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
-          <span className="flex flex-col gap-2.5">
-            {d.repeats.map(([f, n], i) => (
-              <Link key={f} to={`/dashboard/tickets?frame=${f}&tab=all`} className="t-small group flex items-center gap-3">
-                <span className={cx('grid size-8 shrink-0 place-items-center rounded-[9px] font-semibold tabular-nums', n >= 3 ? 'bg-critical-soft text-critical' : 'bg-sunken')}>{Number(f.slice(3))}</span>
-                <span className="h-2 flex-1 rounded-full bg-sunken">
-                  <span className="anim-grow-x block h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: n >= 3 ? 'var(--critical)' : 'var(--data)', ...stagger(i) }} />
-                </span>
-                <span className="w-14 text-right tabular-nums text-muted group-hover:text-ink">{n} alert{n === 1 ? '' : 's'}</span>
-              </Link>
-            ))}
-          </span>
+        <Card icon={<Repeat size={16} />} title="Frames that repeat" period={PERIOD_WORD[d.days]} value={f ? frameWord(f) : '–'} caption={f ? `${n} alerts · the most of any frame` : 'No repeats'}>
+          <HBars rows={d.repeats.slice(0, 4).map(([fr, k], i) => ({ label: frameWord(fr), value: k, tone: i === 0 && k >= 3 ? 'critical' : undefined, to: `/dashboard/tickets?frame=${fr}&tab=all` }))} />
         </Card>
       );
     },
@@ -581,43 +584,21 @@ const REG: Record<WidgetId, Def> = {
     desc: 'Critical alerts in the last 7 days, still open, and a column per day.',
     icon: ChartColumn,
     sizes: [3, 2, 1],
-    render: ({ d, now, size }) => {
+    render: ({ d, now }) => {
       const today = mill(millDayKey(now));
       const peak = Math.max(3, ...d.days7.map((x) => x.c + x.m + x.n));
       return (
-        <Card icon={<ChartColumn size={16} />} tint="bg-critical-soft text-critical" title="This week" aside={<span className="t-small text-muted">last 7 days</span>}>
-          <span className={cx('flex flex-col gap-4', size === 3 && 'md:flex-row md:items-end md:gap-10')}>
-          <span className={cx('flex flex-col gap-1', size === 3 && 'md:w-1/3')}>
-            <span className="text-[48px] leading-[50px] font-semibold tracking-[-0.03em] tabular-nums">
-              <CountUp value={d.weekCritical} />
-              <span className="t-body ml-2 font-medium text-muted">critical</span>
-            </span>
-            <span className={cx('t-small-strong', d.weekOpen ? 'text-critical' : 'text-ok')}>{d.weekOpen ? `${d.weekOpen} still open` : 'All fixed and closed'}</span>
-          </span>
-          <span className="flex flex-1 flex-col justify-end gap-2" role="img" aria-label="Alerts per day, last 7 days">
-            <span className="flex h-28 items-end gap-2">
-              {d.days7.map((x, i) => (
-                <span key={x.from} className="mx-auto flex h-full w-full max-w-[26px] flex-1 flex-col justify-end gap-[3px]">
-                  {x.c + x.m + x.n === 0 ? (
-                    <span className="h-1.5 rounded-full bg-[var(--grid)]" />
-                  ) : (
-                    <>
-                      {x.n > 0 && <span className="anim-grow-y rounded-[5px] bg-[var(--neutral-state)] opacity-40" style={{ height: `${(x.n / peak) * 100}%`, ...stagger(i) }} />}
-                      {x.m > 0 && <span className="anim-grow-y rounded-[5px] bg-major-fill" style={{ height: `${(x.m / peak) * 100}%`, ...stagger(i) }} />}
-                      {x.c > 0 && <span className="anim-grow-y rounded-[5px] bg-critical" style={{ height: `${(x.c / peak) * 100}%`, ...stagger(i) }} />}
-                    </>
-                  )}
+        <Card icon={<ChartColumn size={16} />} title="This week" period="last 7 days" value={d.weekCritical} caption={d.weekOpen ? `critical · ${d.weekOpen} still open` : 'critical · all fixed and closed'}>
+          <span className="flex h-24 items-end justify-between gap-2" role="img" aria-label="Alerts per day, last 7 days">
+            {d.days7.map((x, i) => {
+              const n = x.c + x.m + x.n;
+              return (
+                <span key={x.from} className="flex flex-1 flex-col items-center justify-end gap-2">
+                  <span className="anim-grow-y w-2.5 rounded-full" style={{ height: n ? `${Math.max(12, (n / peak) * 72)}px` : '6px', background: x.c ? 'var(--critical)' : x.m ? 'var(--major-fill)' : n ? 'var(--v3)' : 'var(--v1)', ...stagger(i) }} />
+                  <span className={cx('text-[11px]', x.from === today ? 'font-medium text-ink' : 'text-muted')}>{x.from === today ? 'Today' : DAYS3[(new Date(x.from + 5.5 * HOUR).getUTCDay() + 6) % 7].slice(0, 2)}</span>
                 </span>
-              ))}
-            </span>
-            <span className="flex gap-2">
-              {d.days7.map((x) => (
-                <span key={x.from} className={cx('t-small flex-1 text-center text-[11px]', x.from === today ? 'font-semibold text-ink' : 'text-muted')}>
-                  {x.from === today ? 'Today' : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][new Date(x.from + 5.5 * HOUR).getUTCDay()]}
-                </span>
-              ))}
-            </span>
-          </span>
+              );
+            })}
           </span>
         </Card>
       );
@@ -631,8 +612,8 @@ const REG: Record<WidgetId, Def> = {
     render: ({ s, now, d, size, open }) => (
       <div className="flex flex-col gap-3">
         <div className="flex items-end justify-between">
-          <h2 className="t-small-strong text-muted">Top alerts this week</h2>
-          <Link to="/dashboard/tickets?tab=all" className="t-small-strong flex items-center gap-1 text-brand-text hover:underline">
+          <h2 className="text-[15px]">Top alerts this week</h2>
+          <Link to="/dashboard/tickets?tab=all" className="flex items-center gap-1 text-[13px] text-brand-text hover:underline">
             All past alerts <ArrowRight size={14} />
           </Link>
         </div>
@@ -643,7 +624,7 @@ const REG: Record<WidgetId, Def> = {
             ))}
           </div>
         ) : (
-          <p className="t-body rounded-[16px] bg-sunken px-5 py-4 text-muted">Nothing serious this week.</p>
+          <p className="rounded-[18px] bg-raised px-5 py-4 text-[14px] text-muted">Nothing serious this week.</p>
         )}
       </div>
     ),
@@ -967,66 +948,77 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
   const avg = counts.reduce((a, b) => a + b, 0) / Math.max(1, frames.length);
   const top = Math.max(...counts);
   const liveOn = new Set(s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.createdAt <= now).map((t) => t.frameId));
-  const who = (g: string[]) => {
-    const sup = s.users.find((u) => u.role === 'supervisor' && u.shift === 'A' && u.frames && covers(u, g[0]));
-    return sup ? sup.name.split(' ')[0] : 'Supervisor';
-  };
+  const who = (g: string[]) => s.users.find((u) => u.role === 'supervisor' && u.shift === 'A' && u.frames && covers(u, g[0]))?.name.split(' ')[0] ?? 'Supervisor';
   const sum = (g: string[], map: Map<string, number>) => g.reduce((n, f) => n + (map.get(f) ?? 0), 0);
+  const EYEBROW = 'text-[13px] text-muted';
+  const H = 144; // chart band height, px
   return (
-    <section className="anim-in grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,2fr)]" aria-label="At a glance">
-      <div className="flex flex-col justify-end gap-5">
-        <div>
-          <p className="text-[15px] text-muted">Time to “I’m fixing”</p>
-          <p className="mt-2 flex items-baseline gap-3">
-            <span className={cx('text-[64px] leading-none font-medium tracking-[-0.04em] tabular-nums', bad && 'text-critical')}>
-              {mm !== undefined ? (
-                <>
-                  {mm}
-                  <span className="text-muted">:{String(ss).padStart(2, '0')}</span>
-                </>
-              ) : (
-                '–'
-              )}
-            </span>
-            <Delta ms={d.startDelta} />
-          </p>
-          <p className="mt-4 text-[14px] text-muted">
-            Within the 5 min target: <span className="font-medium text-ink">{d.onTime} of {d.starts}</span>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <section className="anim-in grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]" aria-label="At a glance">
+      {/* block 1: how fast alerts are picked up */}
+      <div className="flex flex-col">
+        <p className={EYEBROW}>Time to “I’m fixing”</p>
+        <p className="mt-3 flex items-baseline gap-3">
+          <span className={cx('text-[64px] leading-none font-medium tracking-[-0.04em] tabular-nums', bad && 'text-critical')}>
+            {mm !== undefined ? (
+              <>
+                {mm}
+                <span className="text-muted">:{String(ss).padStart(2, '0')}</span>
+              </>
+            ) : (
+              '–'
+            )}
+          </span>
+          <Delta ms={d.startDelta} />
+        </p>
+        <p className="mt-3 text-[14px] text-muted">
+          <span className="text-ink">{d.onTime} of {d.starts}</span> picked up within the 5 min target
+        </p>
+        <div className="mt-auto flex items-center gap-2 pt-8">
           <button type="button" onClick={() => nav('/dashboard/tickets')} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-surface">
             Alerts <ArrowUpRight size={16} />
           </button>
           <button type="button" onClick={() => nav(user.role === 'supervisor' ? '/dashboard/messages' : '/dashboard/report')} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-surface">
             {user.role === 'supervisor' ? 'Messages' : 'Report'} <ArrowUpRight size={16} />
           </button>
-          <button type="button" aria-label={board.editing ? 'Done customising' : 'Customise the board'} onClick={() => board.setEditing(!board.editing)} className={cx('grid size-11 place-items-center rounded-full border transition-colors', board.editing ? 'border-transparent bg-[var(--lime)] text-[var(--on-lime)]' : 'border-line-strong text-ink hover:bg-raised')}>
+          <button type="button" aria-label={board.editing ? 'Done customising' : 'Customise the board'} title={board.editing ? 'Done' : 'Customise the board'} onClick={() => board.setEditing(!board.editing)} className={cx('grid size-11 place-items-center rounded-full border transition-colors', board.editing ? 'border-transparent bg-[var(--lime)] text-[var(--on-lime)]' : 'border-line-strong text-ink hover:bg-raised')}>
             {board.editing ? <Checkmark size={18} /> : <Grid size={18} />}
           </button>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="relative flex min-w-0 gap-6">
+      {/* block 2: where the alerts were, frame by frame */}
+      <div className="flex min-w-0 flex-col">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className={EYEBROW}>Alerts per frame · {PERIOD_WORD[d.days]}</p>
+          <span className="flex items-center gap-4 text-[12px] text-muted">
+            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-[var(--v4)]" />Alerts</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-[var(--lime)]" />Most</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-critical" />Open now</span>
+          </span>
+        </div>
+        <div className="mt-3 flex min-w-0 gap-8">
           {groups.map((g, gi) => {
             const n = sum(g, d.perFrame);
             const before = sum(g, d.perFramePrev);
             const change = before >= 3 ? Math.round(((n - before) / before) * 100) : undefined;
             return (
-              <div key={gi} className={cx('flex min-w-0 flex-1 flex-col gap-3', gi > 0 && 'border-l border-line pl-6')}>
-                <p className="text-[22px] font-medium tracking-[-0.02em] tabular-nums">
-                  {n} <span className="text-[14px] font-normal text-muted">alerts</span>
+              <div key={gi} className={cx('flex min-w-0 flex-1 flex-col', gi > 0 && 'border-l border-line pl-8')}>
+                <p className="flex items-baseline gap-2">
+                  <span className="text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums">{n}</span>
+                  <span className="text-[14px] text-muted">alerts</span>
+                  {change !== undefined && <span className={cx('text-[13px] font-medium', change <= 0 ? 'text-[var(--lime-text)]' : 'text-critical')}>{change > 0 ? '+' : ''}{change}%</span>}
                 </p>
-                <div className="relative h-36">
-                  {/* the average, dashed across the bars */}
-                  <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--line-strong)]" style={{ bottom: `${(avg / peak) * 100}%` }} aria-hidden />
+                <p className="mt-2 text-[13px] text-muted">
+                  Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))} · {who(g)}
+                </p>
+                <div className="relative mt-5" style={{ height: H }}>
+                  <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--line-strong)]" style={{ bottom: (avg / peak) * (H - 24) + 18 }} aria-hidden />
                   {gi === groups.length - 1 && (
-                    <span className="absolute right-0 z-[1] translate-y-1/2 rounded-full bg-sunken px-2.5 py-0.5 text-[11px] text-muted" style={{ bottom: `${(avg / peak) * 100}%` }}>
+                    <span className="absolute right-0 z-[1] translate-y-1/2 rounded-full bg-sunken px-2.5 py-0.5 text-[11px] text-muted" style={{ bottom: (avg / peak) * (H - 24) + 18 }}>
                       Average {avg.toFixed(1)}
                     </span>
                   )}
-                  <div className="flex h-full items-end gap-[5px]">
+                  <div className="absolute inset-0 flex items-end justify-between">
                     {g.map((f, i) => {
                       const c = d.perFrame.get(f) ?? 0;
                       const live = liveOn.has(f);
@@ -1038,28 +1030,21 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
                           onClick={() => nav(`/dashboard/tickets?frame=${f}&tab=all`)}
                           title={`${frameWord(f)}: ${c} alert${c === 1 ? '' : 's'} ${PERIOD_WORD[d.days]}${live ? ' · open now' : ''}`}
                           aria-label={`${frameWord(f)}, ${c} alerts`}
-                          className={cx('anim-grow-y min-w-[6px] flex-1 rounded-full transition-opacity hover:opacity-80', live && 'pulse-critical')}
-                          style={{ height: `${Math.max(8, (c / peak) * 100)}%`, background: live ? 'var(--critical)' : hot ? 'var(--lime)' : c === 0 ? 'var(--v1)' : c === 1 ? 'var(--v3)' : 'var(--v4)', ...stagger(i + gi * 12) }}
-                        />
+                          className="group flex h-full w-5 flex-col items-center justify-end gap-1.5"
+                        >
+                          <span
+                            className={cx('anim-grow-y w-2 rounded-full transition-opacity group-hover:opacity-70', live && 'pulse-critical')}
+                            style={{ height: c ? (c / peak) * (H - 24) : 6, background: live ? 'var(--critical)' : hot ? 'var(--lime)' : c ? 'var(--v4)' : 'var(--v1)', ...stagger(i + gi * 12) }}
+                          />
+                          <span className="text-[10px] leading-3 text-muted tabular-nums">{Number(f.slice(3))}</span>
+                        </button>
                       );
                     })}
                   </div>
                 </div>
-                <p className="flex items-center gap-2 text-[13px] text-muted">
-                  {change !== undefined && <span className={cx('font-medium', change <= 0 ? 'text-[var(--lime-text)]' : 'text-critical')}>{change > 0 ? '+' : ''}{change}%</span>}
-                  Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))} · {who(g)}
-                </p>
               </div>
             );
           })}
-        </div>
-        <div className="flex justify-between text-[12px] text-muted">
-          <span>{dayMonth(d.since)}</span>
-          <span className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-full bg-[var(--lime)]" />Most alerts</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-full bg-critical" />Open now</span>
-          </span>
-          <span>Today</span>
         </div>
       </div>
     </section>

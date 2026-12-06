@@ -67,15 +67,26 @@ export function Drawer({ open, title, sub, onClose, children, footer }: { open: 
 
 // ---------- page header: one line of context, one greeting ----------
 export function Greeting({ now, user, right }: { now: number; user: User; right?: ReactNode }) {
+  // One headline, then the context as small separate facts: live time, shift, date.
+  const pill = 'flex h-8 items-center gap-2 rounded-full bg-raised px-3.5 text-[13px] text-muted';
   return (
-    <header className="anim-in flex flex-wrap items-end justify-between gap-3">
+    <header className="anim-in flex flex-wrap items-end justify-between gap-6">
       <div>
-        <p className="text-[14px] text-muted">
-          {WEEKDAY[new Date(now + 5.5 * HOUR).getUTCDay()]} {dayMonth(now)} · {shiftAt(now)} shift · {hhmm(now)}
-        </p>
-        <h1 className="mt-1 text-[44px] leading-[1.1] font-normal tracking-[-0.03em]">
+        <h1 className="text-[44px] leading-[1.05] font-normal tracking-[-0.03em]">
           {greeting(now)}, <span className="text-muted">{user.name.split(' ')[0]}</span>
         </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className={cx(pill, 'text-ink')}>
+            <span className="relative flex size-2">
+              <span className="breathe absolute inset-0 rounded-full bg-[var(--lime,var(--ok))]" />
+            </span>
+            <span className="t-data text-[13px]">{hhmm(now)}</span>
+          </span>
+          <span className={pill}>{shiftAt(now)} shift</span>
+          <span className={pill}>
+            {WEEKDAY[new Date(now + 5.5 * HOUR).getUTCDay()]}, {dayMonth(now)}
+          </span>
+        </div>
       </div>
       {right}
     </header>
