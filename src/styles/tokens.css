@@ -114,7 +114,7 @@
    a violet scale for data and lime for "good / now". Scoped to .dash so the phone app keeps its look.
    Red stays for alerts only: on a mill floor red must mean something is wrong. */
 .dash {
-  --font-sans: 'DM Sans Variable', 'Inter', system-ui, sans-serif;
+  --font-sans: 'DM Sans Variable', 'DM Sans', 'Inter', system-ui, sans-serif;
   font-family: var(--font-sans);
   --panel-radius: 26px;
 }
