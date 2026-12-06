@@ -23,10 +23,9 @@ Optional on the way: send a fitter, mark "waiting for a spare part" (pauses the 
 
 ## The dashboard: the record and the go-between
 
-- **Overview** (first page for everyone), redesigned after the jury (6 Dec 2026) for less reading and clearer hierarchy; details open in a side panel only when asked:
-  - *QC manager:* one hero answering "is anything wrong?": all 24 frames as a strip (green running, red alert, amber being fixed, outlined waiting for re-test, dots for repeat frames), or the live alert as a big card when one is open. Then three picture tiles (time to "I'm fixing" as a ring against 5 min, fixing time as a 4-week trend, yarn before the fix against 250 kg), at most three "worth a look" cards, and one line of today's activity. Tiles and the activity line open side panels.
-  - *Supervisor:* the same, for his own frames only (e.g. 1–12), with hints about his shift.
-  - *Plant head:* this week at a glance (critical count, still open, a 7-day column chart, time to start fixing, yarn per alert), then the top alerts as cards with a small journey bar (wait, then fixing). The story of an alert opens in a side panel in plain sentences. The calendar lives in the Monthly report.
+- **Overview** (first page for everyone) is a **board of widgets each person can customise** (6 Dec 2026, after the jury). Live alerts are always pinned on top. **Customise** → drag widgets (or use the arrows), pick a width (S/M/L), ✕ to remove, **Add widget** for the library, **Reset** for the default. The layout is saved per person in this browser. Details open in a side panel.
+  - *Widget library (13):* Frames (strip of every frame), Time to "I'm fixing" (ring against 5 min, change vs the 2 weeks before), Fixing time (4-week trend), Yarn before the fix (vs 250 kg), Worth a look (up to 3 hints), Today's activity (timeline), Alerts calendar (5 weeks shaded by count), Causes (donut), Parts fixed most, By shift, Frames that repeat, This week (critical count and 7-day columns), Top alerts this week (cards; the story opens in a side panel).
+  - *Defaults:* QC manager: Frames, the three numbers, Worth a look, Causes, Calendar, Activity. Supervisor: his frames only, two numbers, Frames that repeat, Activity, Calendar. Plant head: This week, Top alerts, Time to "I'm fixing", Yarn, Causes.
 - **History:** one list (no board) of every alert with its fix report (part, cause, fixing time, yarn made on that lot since the last good test) and full message log. Search by frame.
 - **Messages:** every message QC Alert sent (to whom, how) and every answer from the floor, by day; who it is waiting on right now.
 - **Rules:**
@@ -35,7 +34,7 @@ Optional on the way: send a fitter, mark "waiting for a spare part" (pauses the 
   - *Rules document:* drag and drop the mill's rules PDF. It is read in the browser; the rules it understood (who gets told after how long, test limits) are listed for the QC manager to tick and apply. Rules QC Alert already follows are marked, anything else is kept as a note with the document.
   - *The rules in plain words:* one sentence per rule, copyable, for people and for an AI to read and analyse.
   - *Test limits* per yarn and test, grouped by rule set.
-- **Monthly report:** faults, time to "I'm fixing", fixing time, causes, parts fixed most, frames that repeat.
+- **Monthly report:** headline numbers; a compact month calendar (picked day's alerts inside it) beside a 30-day alerts-per-day chart and the causes donut; how fast each alert was fixed. Download PDF.
 
 ## Jury demo (about 3 minutes)
 

@@ -1,18 +1,17 @@
 // Overview for the QC manager and the supervisor, redesigned for the jury feedback:
 // one clear answer first ("is anything wrong right now?"), a few visual numbers, and everything else
 // on demand in a side panel. Nothing is spread on the page that the person did not ask for.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Checkmark, ChevronRight, Close } from '@carbon/icons-react';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Close } from '@carbon/icons-react';
 import type { MillState, Ticket, User } from '../engine/types';
 import { useMillState, useNow, useUser } from '../store/store';
-import { bySeverityThenAge, escalation, median, messagesFor, waitingOn, type Message } from '../engine/selectors';
+import { bySeverityThenAge, escalation, waitingOn } from '../engine/selectors';
 import { covers, failWord, frameWord, limitFor, withUnit } from '../engine/reducer';
-import { BASELINE_KG, shiftResponse, topCauses, yarnSaved } from '../engine/analytics';
+import { shiftResponse, topCauses } from '../engine/analytics';
 import { DAY, HOUR, dayMonth, hhmm, mill, millDayKey, millHour, shiftAt, timer } from '../engine/time';
-import { BarList, CountUp, Ring, ShiftBars, Sparkline } from '../ui/charts';
 import { cx, SeverityBadge } from '../ui/primitives';
-import { MessageList } from './Live';
+import { CustomiseButton, useBoard, WidgetBoard } from './widgets';
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const greeting = (now: number) => {
@@ -21,7 +20,7 @@ const greeting = (now: number) => {
 };
 const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
 /** "just now", "25 min ago", "3 h ago", "2 days ago": one unit, easy to read at a glance. */
-const since = (ms: number) => {
+export const since = (ms: number) => {
   const m = Math.round(ms / 60000);
   if (m < 2) return 'just now';
   if (m < 60) return `${m} min ago`;
@@ -102,7 +101,7 @@ function frameMoods(s: MillState, now: number) {
   return m;
 }
 
-function FrameStrip({ s, now, frames, onOpen, big }: { s: MillState; now: number; frames: string[]; onOpen: (t: Ticket | undefined, frameId: string) => void; big?: boolean }) {
+export function FrameStrip({ s, now, frames, onOpen, big }: { s: MillState; now: number; frames: string[]; onOpen: (t: Ticket | undefined, frameId: string) => void; big?: boolean }) {
   const moods = useMemo(() => frameMoods(s, now), [s, now]);
   const cols = frames.length > 12 ? 12 : frames.length;
   return (
@@ -143,7 +142,7 @@ function FrameStrip({ s, now, frames, onOpen, big }: { s: MillState; now: number
   );
 }
 
-function StripLegend() {
+export function StripLegend() {
   const item = (cls: string, word: string) => (
     <span className="flex items-center gap-1.5">
       <span className={cx('size-2.5 rounded-[3px]', cls)} />
@@ -168,7 +167,7 @@ function StripLegend() {
 }
 
 // ---------- a live alert as the hero ----------
-function LiveCard({ s, t, now, onOpen, i }: { s: MillState; t: Ticket; now: number; onOpen: () => void; i: number }) {
+export function LiveCard({ s, t, now, onOpen, i }: { s: MillState; t: Ticket; now: number; onOpen: () => void; i: number }) {
   const esc = escalation(t, now);
   const reading = t.readings[0];
   const rule = reading ? limitFor(s, t.productId, reading) : undefined;
@@ -211,32 +210,8 @@ function LiveCard({ s, t, now, onOpen, i }: { s: MillState; t: Ticket; now: numb
   );
 }
 
-// ---------- a number with a picture, that opens its detail ----------
-function Tile({ label, value, foot, visual, onOpen, tone, i }: { label: string; value: ReactNode; foot: ReactNode; visual: ReactNode; onOpen: () => void; tone?: 'good' | 'bad'; i: number }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={stagger(i)}
-      className="anim-in group flex min-w-0 flex-col gap-4 rounded-[20px] border border-line bg-raised p-5 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
-    >
-      <span className="t-small flex items-center justify-between text-muted">
-        {label}
-        <ChevronRight size={16} className="opacity-0 transition-opacity group-hover:opacity-100" />
-      </span>
-      <span className="flex items-end justify-between gap-4">
-        <span>
-          <span className={cx('t-stat block', tone === 'bad' ? 'text-critical' : 'text-ink')}>{value}</span>
-          <span className={cx('t-small block', tone === 'good' ? 'text-ok' : tone === 'bad' ? 'text-critical' : 'text-muted')}>{foot}</span>
-        </span>
-        <span className="shrink-0">{visual}</span>
-      </span>
-    </button>
-  );
-}
-
 /** Two bars: yarn made before a fix now, against the phone-call days. */
-function Compare({ now: n, before }: { now: number; before: number }) {
+export function Compare({ now: n, before }: { now: number; before: number }) {
   const max = Math.max(n, before);
   return (
     <span className="flex w-28 flex-col gap-1.5" role="img" aria-label={`${Math.round(n)} kg now, ${before} kg before`}>
@@ -251,8 +226,8 @@ function Compare({ now: n, before }: { now: number; before: number }) {
 }
 
 // ---------- "worth a look": at most three, each one sentence ----------
-type Hint = { key: string; big: string; text: string; to: string };
-function hints(s: MillState, now: number, mine: (t: Ticket) => boolean, onlyShift?: string): Hint[] {
+export type Hint = { key: string; big: string; text: string; to: string };
+export function hints(s: MillState, now: number, mine: (t: Ticket) => boolean, onlyShift?: string): Hint[] {
   const since = mill(millDayKey(now)) - 29 * DAY;
   const month = s.tickets.filter((t) => t.createdAt >= since && t.createdAt <= now && t.severity !== 'minor' && mine(t));
   const out: Hint[] = [];
@@ -268,6 +243,7 @@ function hints(s: MillState, now: number, mine: (t: Ticket) => boolean, onlyShif
 }
 
 // ---------- the page ----------
+/** QC manager and supervisor: live alerts pinned on top, then their own board of widgets. */
 export function TeamOverview() {
   const s = useMillState();
   const now = useNow();
@@ -277,54 +253,11 @@ export function TeamOverview() {
   const mine = (t: Ticket) => !sup || covers(user, t.frameId) || t.seenBy === user.id;
   const frames = s.frames.filter((f) => !sup || !user.frames || (f.num >= user.frames[0] && f.num <= user.frames[1])).map((f) => f.id);
   const live = s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.severity !== 'minor' && t.createdAt <= now && mine(t)).sort(bySeverityThenAge);
-  const retest = s.tickets.filter((t) => t.status === 'fixed' && mine(t));
-  const [drawer, setDrawer] = useState<null | 'start' | 'fix' | 'yarn' | 'activity'>(null);
-
-  const d = useMemo(() => {
-    const since = mill(millDayKey(now)) - 29 * DAY;
-    const month = s.tickets.filter((t) => t.createdAt >= since && t.createdAt <= now && t.severity !== 'minor' && (!sup || covers(user, t.frameId) || t.seenBy === user.id));
-    const starts = month.filter((t) => t.workingAt).map((t) => t.workingAt! - t.alertAt);
-    const fixes = month.filter((t) => t.fixedAt && t.workingAt).map((t) => t.fixedAt! - t.workingAt!);
-    // Fixing time, week by week (oldest first), for the trend line.
-    const weeks = [3, 2, 1, 0].map((w) => {
-      const xs = month.filter((t) => t.fixedAt && t.workingAt && t.createdAt > now - (w + 1) * 7 * DAY && t.createdAt <= now - w * 7 * DAY).map((t) => (t.fixedAt! - t.workingAt!) / 60000);
-      return median(xs) ?? null;
-    });
-    const parts = new Map<string, number>();
-    for (const t of month) if (t.part) parts.set(t.part, (parts.get(t.part) ?? 0) + 1);
-    const activity = s.tickets
-      .filter((t) => now - t.createdAt < DAY && t.createdAt <= now && (!sup || covers(user, t.frameId) || t.seenBy === user.id))
-      .flatMap((t) => messagesFor(s, t, now).map((m) => ({ ...m, t })))
-      .filter((m) => m.at <= now)
-      .sort((a, b) => b.at - a.at);
-    return {
-      month,
-      start: median(starts),
-      onTime: starts.filter((x) => x <= 5 * 60000).length,
-      starts: starts.length,
-      fix: median(fixes),
-      weeks,
-      kg: yarnSaved(s, now, since).avgHeld,
-      shifts: shiftResponse(month),
-      causes: topCauses(month).slice(0, 5),
-      parts: [...parts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5),
-      activity,
-      hints: hints(s, now, (t) => !sup || covers(user, t.frameId) || t.seenBy === user.id, sup ? user.shift : undefined),
-    };
-    // recompute once a mill minute
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, Math.floor(now / 60000), user.id]);
-
-  const startMins = d.start !== undefined ? d.start / 60000 : undefined;
-  const last = d.activity[0] as (Message & { t?: Ticket }) | undefined;
-  const openFrame = (t: Ticket | undefined, id: string) => (t ? nav(`/dashboard/tickets/${t.id}`) : nav(`/dashboard/tickets?frame=${id}&tab=all`));
-
+  const board = useBoard(user);
   return (
-    <div className="mx-auto flex max-w-[1120px] flex-col gap-8">
-      <Greeting now={now} user={user} />
-
-      {/* 1 · the answer first */}
-      {live.length ? (
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-6">
+      <Greeting now={now} user={user} right={<CustomiseButton editing={board.editing} onClick={() => board.setEditing(!board.editing)} />} />
+      {live.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="Live alerts">
           <p className="t-small-strong text-critical">
             {live.length} frame{live.length > 1 ? 's need' : ' needs'} attention
@@ -332,145 +265,9 @@ export function TeamOverview() {
           {live.map((t, i) => (
             <LiveCard key={t.id} s={s} t={t} now={now} i={i} onOpen={() => nav(`/dashboard/tickets/${t.id}`)} />
           ))}
-          <div className="mt-2 flex flex-col gap-3 rounded-[20px] border border-line bg-raised p-5">
-            <FrameStrip s={s} now={now} frames={frames} onOpen={openFrame} />
-            <StripLegend />
-          </div>
-        </section>
-      ) : (
-        <section className="anim-in flex flex-col gap-6 rounded-[24px] border border-line bg-raised p-7" aria-label="All frames">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="grid size-12 place-items-center rounded-full bg-ok-soft text-ok">
-                <Checkmark size={26} />
-              </span>
-              <div>
-                <p className="t-alert">{sup ? `Your ${frames.length} frames are running` : `All ${frames.length} frames running`}</p>
-                <p className="t-small text-muted">{retest.length ? `${retest.length} fixed, waiting for the lab re-test` : 'No failed test is waiting for anyone'}</p>
-              </div>
-            </div>
-            {last && (
-              <button type="button" onClick={() => setDrawer('activity')} className="t-small flex items-center gap-2 rounded-full bg-sunken px-4 py-2 text-muted hover:text-ink">
-                Last alert closed {since(now - (s.tickets.filter((t) => t.closedAt && t.closedAt <= now && mine(t)).sort((a, b) => b.closedAt! - a.closedAt!)[0]?.closedAt ?? now))}
-                <ChevronRight size={14} />
-              </button>
-            )}
-          </div>
-          <FrameStrip s={s} now={now} frames={frames} onOpen={openFrame} big={frames.length <= 12} />
-          <StripLegend />
         </section>
       )}
-
-      {/* 2 · three numbers, each a picture; tap for the detail */}
-      <section className="grid gap-4 md:grid-cols-3" aria-label="This month">
-        <Tile
-          i={1}
-          label="Time to “I’m fixing”"
-          value={startMins !== undefined ? <CountUp value={startMins * 60} format={(v) => timer(v * 1000)} /> : '–'}
-          foot={startMins === undefined ? 'No alerts yet' : startMins <= 5 ? `On target · ${d.onTime} of ${d.starts} in time` : `Over the 5 min target`}
-          tone={startMins === undefined ? undefined : startMins <= 5 ? 'good' : 'bad'}
-          visual={
-            <Ring value={Math.min(startMins ?? 0, 10)} max={10} size={60} color={startMins !== undefined && startMins > 5 ? 'var(--critical)' : 'var(--ok)'} label="Against the 5 minute target">
-              <span className="t-data text-[11px] text-muted">5:00</span>
-            </Ring>
-          }
-          onOpen={() => setDrawer('start')}
-        />
-        <Tile
-          i={2}
-          label="Fixing time"
-          value={d.fix !== undefined ? <CountUp value={d.fix / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'}
-          foot="Typical, last 4 weeks"
-          visual={
-            <span className="block w-28">
-              <Sparkline values={d.weeks} height={44} label="Fixing time week by week" />
-            </span>
-          }
-          onOpen={() => setDrawer('fix')}
-        />
-        <Tile
-          i={3}
-          label="Yarn made before the fix"
-          value={d.kg ? <CountUp value={d.kg} format={(v) => `${Math.round(v)} kg`} /> : '–'}
-          foot={d.kg ? `${Math.round(((BASELINE_KG - d.kg) / BASELINE_KG) * 100)}% less than phone-call days` : 'No fixes yet'}
-          tone={d.kg ? 'good' : undefined}
-          visual={d.kg ? <Compare now={d.kg} before={BASELINE_KG} /> : null}
-          onOpen={() => setDrawer('yarn')}
-        />
-      </section>
-
-      {/* 3 · worth a look, if anything */}
-      {d.hints.length > 0 && (
-        <section className="flex flex-col gap-3" aria-label="Worth a look">
-          <h2 className="t-small-strong text-muted">Worth a look</h2>
-          <div className="grid gap-3 md:grid-cols-3">
-            {d.hints.map((h, i) => (
-              <Link key={h.key} to={h.to} style={stagger(4 + i)} className="anim-in group flex items-center gap-4 rounded-[16px] bg-sunken px-5 py-4 transition-colors hover:bg-[var(--grid)]">
-                <span className="t-section shrink-0 tabular-nums">{h.big}</span>
-                <span className="t-small min-w-0 flex-1 text-ink">{h.text}</span>
-                <ArrowRight size={16} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4 · activity, one line; the log opens on demand */}
-      {last && (
-        <button type="button" onClick={() => setDrawer('activity')} className="group flex items-center gap-4 rounded-[16px] border border-line px-5 py-3.5 text-left hover:bg-raised">
-          <span className="relative flex size-2.5 shrink-0">
-            <span className="breathe absolute inset-0 rounded-full bg-[var(--brand)]" />
-          </span>
-          <span className="t-small min-w-0 flex-1 truncate">
-            <span className="t-data text-muted">{hhmm(last.at)}</span> <span className="font-semibold">{last.dir === 'out' ? `To ${last.who}` : last.who}</span> · {last.text}
-          </span>
-          <span className="t-small-strong flex shrink-0 items-center gap-1 text-brand-text">
-            {d.activity.length} message{d.activity.length === 1 ? '' : 's'} today <ChevronRight size={14} />
-          </span>
-        </button>
-      )}
-
-      {/* details, on demand */}
-      <Drawer open={drawer === 'start'} title="Time to “I’m fixing”" sub="From the alert to someone taking it, last 30 days" onClose={() => setDrawer(null)}
-        footer={<Link to="/dashboard/report" className="t-small-strong flex items-center gap-1 text-brand-text">Monthly report <ArrowRight size={14} /></Link>}>
-        <p className="t-body mb-6">
-          {d.onTime} of {d.starts} alerts were picked up within 5 minutes.
-        </p>
-        <p className="t-small-strong mb-3 text-muted">By shift</p>
-        <div className="pt-6">
-          <ShiftBars rows={d.shifts} limit={5} label="Minutes to start fixing, by shift" />
-        </div>
-      </Drawer>
-      <Drawer open={drawer === 'fix'} title="Fixing time" sub="What the fix reports say, last 30 days" onClose={() => setDrawer(null)}
-        footer={<Link to="/dashboard/tickets?tab=closed" className="t-small-strong flex items-center gap-1 text-brand-text">All fixed alerts <ArrowRight size={14} /></Link>}>
-        <p className="t-small-strong mb-3 text-muted">Parts fixed most</p>
-        {d.parts.length ? <BarList items={d.parts} /> : <p className="t-small text-muted">No fix reports yet.</p>}
-        <p className="t-small-strong mt-8 mb-3 text-muted">Causes</p>
-        {d.causes.length ? <BarList items={d.causes} /> : <p className="t-small text-muted">No fix reports yet.</p>}
-      </Drawer>
-      <Drawer open={drawer === 'yarn'} title="Yarn made before the fix" sub="Per critical alert, from the fix reports" onClose={() => setDrawer(null)}>
-        <div className="flex flex-col gap-4">
-          {[
-            ['With QC Alert', d.kg ?? 0, 'var(--ok)'],
-            ['Phone-call days', BASELINE_KG, 'var(--neutral-state)'],
-          ].map(([w, v, c]) => (
-            <div key={w as string}>
-              <div className="flex justify-between">
-                <span className="t-small-strong">{w}</span>
-                <span className="t-data">{Math.round(v as number)} kg</span>
-              </div>
-              <div className="mt-2 h-3 rounded-full bg-sunken">
-                <div className="anim-grow-x h-3 rounded-full" style={{ width: `${((v as number) / BASELINE_KG) * 100}%`, background: c as string }} />
-              </div>
-            </div>
-          ))}
-          <p className="t-small mt-2 text-muted">The sooner someone starts fixing, the less off-spec yarn the frame makes. The person fixing confirms the amount in the fix report.</p>
-        </div>
-      </Drawer>
-      <Drawer open={drawer === 'activity'} title="Today’s messages" sub="What QC Alert sent, and who answered" onClose={() => setDrawer(null)}
-        footer={<Link to="/dashboard/messages" className="t-small-strong flex items-center gap-1 text-brand-text">All messages <ArrowRight size={14} /></Link>}>
-        {d.activity.length ? <MessageList items={d.activity.slice(0, 30)} showFrame /> : <p className="t-small text-muted">No messages today.</p>}
-      </Drawer>
+      <WidgetBoard s={s} now={now} user={user} frames={frames} board={board} />
     </div>
   );
 }

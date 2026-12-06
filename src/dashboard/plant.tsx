@@ -15,7 +15,8 @@ import { cx, SeverityBadge } from '../ui/primitives';
 import { ReadingGauge } from '../ui/cards';
 import { CountUp } from '../ui/charts';
 import { CauseStrip, DeadlineCells, DecisionPanel, KgBlocks, stagger } from '../ui/plant';
-import { Drawer, Greeting } from './home';
+import { Greeting, LiveCard } from './home';
+import { CustomiseButton, useBoard, WidgetBoard } from './widgets';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (t: number) => WEEKDAYS[new Date(t + 5.5 * HOUR).getUTCDay()];
@@ -53,115 +54,38 @@ export function PlantHome() {
   const s = useMillState();
   const now = useNow();
   const user = useUser('dash');
-  const [open, setOpen] = useState<string | null>(null);
-  const week = s.tickets.filter((t) => t.createdAt > now - 7 * DAY && t.createdAt <= now);
-  const serious = week.filter((t) => t.severity !== 'minor');
-  const crit = week.filter((t) => t.severity === 'critical');
-  const stillOpen = serious.filter((t) => t.status !== 'closed').length;
-  const starts = serious.filter((t) => t.workingAt).map((t) => (t.workingAt! - t.alertAt) / 60000).sort((a, b) => a - b);
-  const startMed = starts.length ? starts[Math.floor(starts.length / 2)] : undefined;
-  const kgs = crit.filter((t) => t.affectedKg !== undefined).map((t) => t.affectedKg!);
-  const kg = kgs.length ? Math.round(kgs.reduce((a, b) => a + b, 0) / kgs.length) : undefined;
-  // The last seven mill days, oldest first, with how many alerts of each kind.
-  const today = mill(millDayKey(now));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const from = today - (6 - i) * DAY;
-    const ts = s.tickets.filter((t) => t.createdAt >= from && t.createdAt < from + DAY && t.createdAt <= now);
-    return { from, c: ts.filter((t) => t.severity === 'critical').length, m: ts.filter((t) => t.severity === 'major').length, n: ts.filter((t) => t.severity === 'minor').length };
-  });
-  const peak = Math.max(3, ...days.map((d) => d.c + d.m + d.n));
-  const SEV = { critical: 0, major: 1, minor: 2 } as const;
-  const top = serious.sort((a, b) => SEV[a.severity] - SEV[b.severity] || (b.affectedKg ?? 0) - (a.affectedKg ?? 0) || b.createdAt - a.createdAt).slice(0, 6);
-  const picked = s.tickets.find((t) => t.id === open);
-
+  const nav = useNavigate();
+  const board = useBoard(user);
+  const live = s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.severity !== 'minor' && t.createdAt <= now).sort((a, b) => a.alertAt - b.alertAt);
   return (
-    <div className="mx-auto flex max-w-[1120px] flex-col gap-8">
-      <Greeting now={now} user={user} right={<TextLink to="/dashboard/report">Monthly report</TextLink>} />
-
-      {/* the week, at a glance */}
-      <section className="anim-in grid gap-8 rounded-[24px] border border-line bg-raised p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" aria-label="This week">
-        <div className="flex flex-col justify-between gap-6">
-          <div>
-            <p className="t-small text-muted">This week</p>
-            <p className="mt-1 text-[56px] leading-[56px] font-semibold tracking-[-0.03em] tabular-nums">
-              <CountUp value={crit.length} />
-              <span className="t-section ml-3 font-medium text-muted">critical alert{crit.length === 1 ? '' : 's'}</span>
-            </p>
-            <p className={cx('t-body mt-2', stillOpen ? 'font-semibold text-critical' : 'text-ok')}>{stillOpen ? `${stillOpen} still open` : 'All fixed and closed'}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-[14px] bg-sunken px-4 py-3">
-              <p className={cx('t-section tabular-nums', startMed !== undefined && startMed > 5 ? 'text-critical' : 'text-ink')}>{startMed !== undefined ? `${Math.round(startMed)} min` : '–'}</p>
-              <p className="t-small text-muted">to start fixing · target 5</p>
-            </div>
-            <div className="rounded-[14px] bg-sunken px-4 py-3">
-              <p className="t-section tabular-nums">{kg !== undefined ? `${kg} kg` : '–'}</p>
-              <p className="t-small text-muted">yarn per alert · was 250</p>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col justify-end gap-3" role="img" aria-label="Alerts per day, last 7 days">
-          <div className="flex h-40 items-end gap-3">
-            {days.map((d, i) => (
-              <div key={d.from} className="mx-auto flex h-full w-full max-w-[28px] flex-1 flex-col justify-end gap-[3px]">
-                {d.c + d.m + d.n === 0 ? (
-                  <span className="h-1.5 rounded-full bg-[var(--grid)]" />
-                ) : (
-                  <>
-                    {d.n > 0 && <span className="anim-grow-y rounded-[6px] bg-[var(--neutral-state)] opacity-40" style={{ height: `${(d.n / peak) * 100}%`, ...stagger(i) }} />}
-                    {d.m > 0 && <span className="anim-grow-y rounded-[6px] bg-major-fill" style={{ height: `${(d.m / peak) * 100}%`, ...stagger(i) }} />}
-                    {d.c > 0 && <span className="anim-grow-y rounded-[6px] bg-critical" style={{ height: `${(d.c / peak) * 100}%`, ...stagger(i) }} />}
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-3">
-            {days.map((d) => (
-              <span key={d.from} className={cx('t-small flex-1 text-center', d.from === today ? 'font-semibold text-ink' : 'text-muted')}>
-                {d.from === today ? 'Today' : weekday(d.from).slice(0, 3)}
-              </span>
-            ))}
-          </div>
-          <div className="t-small flex gap-4 text-muted">
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-critical" />Critical</span>
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-major-fill" />Major</span>
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--neutral-state)] opacity-40" />Minor</span>
-          </div>
-        </div>
-      </section>
-
-      {/* the alerts that mattered: one card each, the story opens on demand */}
-      <section className="flex flex-col gap-3" aria-label="Top alerts this week">
-        <div className="flex items-end justify-between">
-          <h2 className="t-small-strong text-muted">Top alerts this week</h2>
-          <TextLink to="/dashboard/tickets?tab=all">All past alerts</TextLink>
-        </div>
-        {top.length ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {top.map((t, i) => (
-              <AlertCard key={t.id} s={s} t={t} now={now} i={i} onOpen={() => setOpen(t.id)} />
-            ))}
-          </div>
-        ) : (
-          <p className="t-body rounded-[16px] bg-sunken px-5 py-4 text-muted">Nothing serious this week.</p>
-        )}
-      </section>
-
-      <Drawer
-        open={!!picked}
-        title="What happened"
-        onClose={() => setOpen(null)}
-        footer={picked ? <TextLink to={`/dashboard/tickets/${picked.id}`}>Full alert</TextLink> : undefined}
-      >
-        {picked && <AlertStory s={s} t={picked} now={now} />}
-      </Drawer>
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-6">
+      <Greeting
+        now={now}
+        user={user}
+        right={
+          <span className="flex items-center gap-4">
+            <TextLink to="/dashboard/report">Monthly report</TextLink>
+            <CustomiseButton editing={board.editing} onClick={() => board.setEditing(!board.editing)} />
+          </span>
+        }
+      />
+      {live.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Live alerts">
+          <p className="t-small-strong text-critical">
+            {live.length} frame{live.length > 1 ? 's need' : ' needs'} attention
+          </p>
+          {live.map((t, i) => (
+            <LiveCard key={t.id} s={s} t={t} now={now} i={i} onOpen={() => nav(`/dashboard/tickets/${t.id}`)} />
+          ))}
+        </section>
+      )}
+      <WidgetBoard s={s} now={now} user={user} frames={s.frames.map((f) => f.id)} board={board} />
     </div>
   );
 }
 
 /** One alert as a card: the frame, what failed, and a small journey bar (wait, then fixing). */
-function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; now: number; i: number; onOpen: () => void }) {
+export function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; now: number; i: number; onOpen: () => void }) {
   const r = t.readings[0];
   const what = r ? `${failWord(limitFor(s, t.productId, r), r.test, r.value)} · ${withUnit(r.test, r.value)}` : t.title;
   const falseAlarm = t.closeReason === 'sample_error';
@@ -206,7 +130,7 @@ function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; now: num
 }
 
 /** One alert told in plain sentences: what the lab found, who picked it up, what they found, how it ended. */
-function AlertStory({ s, t, now }: { s: MillState; t: Ticket; now: number }) {
+export function AlertStory({ s, t, now }: { s: MillState; t: Ticket; now: number }) {
   const name = (n?: string) => (n ? userName(s, n) : 'Someone');
   const when = (at: number) => `${weekday(at).slice(0, 3)} ${dayMonth(at)} at ${hhmm(at)}`;
   const r = t.readings[0];

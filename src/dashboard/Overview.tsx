@@ -10,10 +10,11 @@ import { BASELINE_KG, dailyAlerts, frameStateCounts, seenTrend, ticketsSince, to
 import { DAY, ago, dayMonth, hhmm, mill, millDayKey, shiftAt, shiftEndsAt, timer } from '../engine/time';
 import { cx, Empty, SeverityBadge, StatusChip } from '../ui/primitives';
 import { InsightCard, readingLine, ticketChip } from '../ui/cards';
-import { BarList, Dial, SegmentMeter, CountUp, Ring, Sparkline } from '../ui/charts';
+import { Dial, SegmentMeter, CountUp, Ring, Sparkline, StackedColumns } from '../ui/charts';
 import { PageHead } from './DashShell';
 import { PrintReport } from './printReport';
 import { PlantHome } from './plant';
+import { Donut, PALETTE } from './widgets';
 
 export function Panel({ title, sub, aside, children, className }: { title: string; sub?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -465,15 +466,12 @@ export function Report() {
       </section>
 
       <div className="anim-in" style={{ '--i': 1 } as CSSProperties}>
-        <DayCalendar s={s} now={now} />
+        <DayCalendar s={s} now={now} causes={a.causes} />
       </div>
 
-      <div className="anim-in grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" style={{ '--i': 2 } as CSSProperties}>
+      <div className="anim-in" style={{ '--i': 2 } as CSSProperties}>
         <Panel title="How fast alerts were fixed" sub="Every critical and major alert, newest first: how long until someone started, then how long the fix took">
           <FixTimeline s={s} now={now} />
-        </Panel>
-        <Panel title="Top causes" sub="What fixed frames had in common">
-          {a.causes.length ? <BarList items={a.causes} /> : <p className="t-small text-muted">No fixed tickets yet.</p>}
         </Panel>
       </div>
     </div>
@@ -579,50 +577,69 @@ export function InsightsPage() {
   );
 }
 
-const DAYS_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** Calendar of alerts per day; click a day to list its alerts on the right. Opens on today. Used on the Monthly report and the plant head's home. */
-export function DayCalendar({ s, now }: { s: MillState; now: number }) {
-  // Day cards; the picked day's critical and major alerts show below them. Opens on today.
-  const [dayKey, setDayKey] = useState(millDayKey(now));
-  const dayStart0 = mill(dayKey);
-  const dayList = s.tickets.filter((x) => x.createdAt >= dayStart0 && x.createdAt < dayStart0 + DAY && x.createdAt <= now).sort((x, y) => x.createdAt - y.createdAt);
-  const isToday = dayKey === millDayKey(now);
+export function DayCalendar({ s, now, causes }: { s: MillState; now: number; causes?: { name: string; value: number }[] }) {
+  // A compact calendar (its picked day's alerts listed inside it) beside the 30-day picture.
+  const daily = useMemo(() => dailyAlerts(s, now, 30), [s, Math.floor(now / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nav = useNavigate();
+  const total = daily.reduce((n, d) => n + d.critical + d.major + d.minor, 0);
+  const crit = daily.reduce((n, d) => n + d.critical, 0);
+  const busiest = daily.reduce((m, d) => (d.critical + d.major + d.minor > m.critical + m.major + m.minor ? d : m), daily[0]);
+  const quiet = daily.filter((d) => d.critical + d.major + d.minor === 0).length;
   return (
-      <div className="grid gap-4 xl:grid-cols-2">
-        <CalendarPanel s={s} now={now} onOpen={() => {}} pickedKey={dayKey} onPick={setDayKey} />
-        <Panel
-          title={`${isToday ? 'Today' : DAYS_FULL[(new Date(dayStart0 + 5.5 * 3600000).getUTCDay() + 6) % 7]}, ${dayMonth(dayStart0)}`}
-          sub={`${dayList.length} alert${dayList.length === 1 ? '' : 's'} · click a day on the calendar`}
-        >
-          {dayList.length ? (
-            <ul className="flex flex-col divide-y divide-[var(--line)]">
-              {dayList.map((x) => (
-                <li key={x.id}>
-                  <Link to={`/dashboard/tickets/${x.id}`} className="flex items-start gap-3 py-3 hover:bg-sunken">
-                    <span className="t-data w-12 shrink-0 pt-0.5 text-[13px] text-muted">{hhmm(x.createdAt)}</span>
-                    <SeverityBadge level={x.severity} />
-                    <span className="min-w-0 flex-1">
-                      <span className="t-small-strong block">
-                        {x.frameId} · {x.title}
-                      </span>
-                      <span className="t-small block text-muted">
-                        {x.cause ? x.cause : 'Cause not reported yet'}
-                        {x.workingAt ? ` · fixing after ${Math.max(0, Math.round((x.workingAt - x.alertAt) / 60000))} min` : ''}
-                      </span>
-                    </span>
-                    <StatusChip kind={ticketChip(x, now)} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+      <CalendarPanel s={s} now={now} onOpen={(id) => nav(`/dashboard/tickets/${id}`)} />
+      <div className="flex min-w-0 flex-col gap-4">
+      <Panel title="Alerts per day" sub="Last 30 days, by severity">
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <div className="rounded-[10px] bg-sunken px-3 py-2">
+            <p className="t-section tabular-nums">{total}</p>
+            <p className="t-small text-muted">alerts · {crit} critical</p>
+          </div>
+          <div className="rounded-[10px] bg-sunken px-3 py-2">
+            <p className="t-section tabular-nums">{busiest ? dayMonth(busiest.day) : '–'}</p>
+            <p className="t-small text-muted">busiest day</p>
+          </div>
+          <div className="rounded-[10px] bg-ok-soft px-3 py-2">
+            <p className="t-section tabular-nums text-ok">{quiet}</p>
+            <p className="t-small text-ok">days with no alert</p>
+          </div>
+        </div>
+        <StackedColumns data={daily} dayLabel={dayMonth} height={150} label="Alerts per day for the last 30 days, by severity" />
+      </Panel>
+      {causes && (
+        <Panel title="Top causes" sub="What the fix reports blamed">
+          {causes.length ? (
+            <div className="flex items-center gap-6">
+              <div className="relative">
+                <Donut items={causes} size={124} />
+                <span className="absolute inset-0 grid place-items-center text-center">
+                  <span>
+                    <span className="t-section block tabular-nums">{causes.reduce((n, c) => n + c.value, 0)}</span>
+                    <span className="t-small text-muted">fixes</span>
+                  </span>
+                </span>
+              </div>
+              <ul className="grid flex-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                {causes.map((c, i) => (
+                  <li key={c.name} className="t-small flex items-center gap-2">
+                    <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: PALETTE[i % PALETTE.length] }} />
+                    <span className="truncate">{c.name}</span>
+                    <span className="ml-auto tabular-nums text-muted">{c.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
-            <p className="t-small text-muted">No alerts on this day.</p>
+            <p className="t-small text-muted">No fixed tickets yet.</p>
           )}
         </Panel>
+      )}
       </div>
+    </div>
   );
 }
 
@@ -676,16 +693,16 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
         </div>
       }
     >
-      <div className="mb-4 grid grid-cols-3 gap-2">
-        <div className="rounded-[8px] bg-critical-soft px-3 py-2">
+      <div className="mb-3 grid grid-cols-3 gap-1.5">
+        <div className="rounded-[8px] bg-critical-soft px-2.5 py-1.5">
           <p className="t-stat !text-[20px] !leading-[24px] text-critical">{count('critical')}</p>
           <p className="t-small text-critical">Days with 3+</p>
         </div>
-        <div className="rounded-[8px] bg-major-soft px-3 py-2">
+        <div className="rounded-[8px] bg-major-soft px-2.5 py-1.5">
           <p className="t-stat !text-[20px] !leading-[24px] text-major">{count('major')}</p>
           <p className="t-small text-major">Days with 2</p>
         </div>
-        <div className="rounded-[8px] bg-ok-soft px-3 py-2">
+        <div className="rounded-[8px] bg-ok-soft px-2.5 py-1.5">
           <p className="t-stat !text-[20px] !leading-[24px] text-ok">{count('one')}</p>
           <p className="t-small text-ok">Days with 1</p>
         </div>
@@ -714,7 +731,7 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
               style={{ '--i': i } as CSSProperties}
               aria-label={`${d} ${MONTH_NAMES[view.m]}, ${list.length} alert${list.length === 1 ? '' : 's'}`}
               className={cx(
-                'anim-pop t-small relative mx-auto flex h-11 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-[10px] font-medium transition-transform hover:scale-105',
+                'anim-pop t-small relative mx-auto flex h-9 w-full max-w-10 flex-col items-center justify-center gap-0.5 rounded-[9px] text-[12px] font-medium transition-transform hover:scale-105',
                 isPicked && 'outline outline-2 outline-offset-1 outline-[var(--ink)]',
                 kind === 'critical'
                     ? 'bg-critical-soft text-critical'
