@@ -6,16 +6,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from '@carbon/icons-react';
 import type { MillState, Ticket } from '../engine/types';
 import { useDispatch, useMillState, useNow, useUser } from '../store/store';
-import { frameWord, limitFor, limitText, roundKg, userName, withUnit } from '../engine/reducer';
+import { failWord, frameWord, limitFor, limitText, roundKg, userName, withUnit } from '../engine/reducer';
 import { insights } from '../engine/insights';
 import { frameAlerts, frameCase, lastFrameDecision, plantCases, releaseCase, type FrameCase, type PlantCase, type ReleaseCase } from '../engine/plant';
 import { TEST } from '../engine/vocab';
-import { DAY, HOUR, ago, dateTime, dayMonth, hhmm, mill, millDayKey, millHour } from '../engine/time';
+import { DAY, HOUR, ago, dateTime, dayMonth, hhmm, mill, millDayKey } from '../engine/time';
 import { cx, SeverityBadge } from '../ui/primitives';
 import { ReadingGauge } from '../ui/cards';
 import { CountUp } from '../ui/charts';
 import { CauseStrip, DeadlineCells, DecisionPanel, KgBlocks, stagger } from '../ui/plant';
-import { DayCalendar } from './Overview';
+import { Drawer, Greeting } from './home';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (t: number) => WEEKDAYS[new Date(t + 5.5 * HOUR).getUTCDay()];
@@ -53,83 +53,155 @@ export function PlantHome() {
   const s = useMillState();
   const now = useNow();
   const user = useUser('dash');
+  const [open, setOpen] = useState<string | null>(null);
   const week = s.tickets.filter((t) => t.createdAt > now - 7 * DAY && t.createdAt <= now);
+  const serious = week.filter((t) => t.severity !== 'minor');
   const crit = week.filter((t) => t.severity === 'critical');
-  const major = week.filter((t) => t.severity === 'major');
-  const h = millHour(now);
-  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const stillOpen = serious.filter((t) => t.status !== 'closed').length;
+  const starts = serious.filter((t) => t.workingAt).map((t) => (t.workingAt! - t.alertAt) / 60000).sort((a, b) => a - b);
+  const startMed = starts.length ? starts[Math.floor(starts.length / 2)] : undefined;
+  const kgs = crit.filter((t) => t.affectedKg !== undefined).map((t) => t.affectedKg!);
+  const kg = kgs.length ? Math.round(kgs.reduce((a, b) => a + b, 0) / kgs.length) : undefined;
+  // The last seven mill days, oldest first, with how many alerts of each kind.
+  const today = mill(millDayKey(now));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const from = today - (6 - i) * DAY;
+    const ts = s.tickets.filter((t) => t.createdAt >= from && t.createdAt < from + DAY && t.createdAt <= now);
+    return { from, c: ts.filter((t) => t.severity === 'critical').length, m: ts.filter((t) => t.severity === 'major').length, n: ts.filter((t) => t.severity === 'minor').length };
+  });
+  const peak = Math.max(3, ...days.map((d) => d.c + d.m + d.n));
+  const SEV = { critical: 0, major: 1, minor: 2 } as const;
+  const top = serious.sort((a, b) => SEV[a.severity] - SEV[b.severity] || (b.affectedKg ?? 0) - (a.affectedKg ?? 0) || b.createdAt - a.createdAt).slice(0, 6);
+  const picked = s.tickets.find((t) => t.id === open);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5">
-      <header className="anim-in flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="t-small text-muted">
-            {weekday(now)} {dayMonth(now)} · {hhmm(now)}
-          </p>
-          <h1 className="t-page mt-0.5">
-            {greet}, {user.name.split(' ')[0]}
-          </h1>
-          <p className="t-body mt-1 text-ink">
-            Last 7 days: <span className={cx('font-semibold', crit.length > 0 && 'text-critical')}>{crit.length} critical</span> and {major.length} major alert{major.length === 1 ? '' : 's'}.
-          </p>
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-8">
+      <Greeting now={now} user={user} right={<TextLink to="/dashboard/report">Monthly report</TextLink>} />
+
+      {/* the week, at a glance */}
+      <section className="anim-in grid gap-8 rounded-[24px] border border-line bg-raised p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" aria-label="This week">
+        <div className="flex flex-col justify-between gap-6">
+          <div>
+            <p className="t-small text-muted">This week</p>
+            <p className="mt-1 text-[56px] leading-[56px] font-semibold tracking-[-0.03em] tabular-nums">
+              <CountUp value={crit.length} />
+              <span className="t-section ml-3 font-medium text-muted">critical alert{crit.length === 1 ? '' : 's'}</span>
+            </p>
+            <p className={cx('t-body mt-2', stillOpen ? 'font-semibold text-critical' : 'text-ok')}>{stillOpen ? `${stillOpen} still open` : 'All fixed and closed'}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[14px] bg-sunken px-4 py-3">
+              <p className={cx('t-section tabular-nums', startMed !== undefined && startMed > 5 ? 'text-critical' : 'text-ink')}>{startMed !== undefined ? `${Math.round(startMed)} min` : '–'}</p>
+              <p className="t-small text-muted">to start fixing · target 5</p>
+            </div>
+            <div className="rounded-[14px] bg-sunken px-4 py-3">
+              <p className="t-section tabular-nums">{kg !== undefined ? `${kg} kg` : '–'}</p>
+              <p className="t-small text-muted">yarn per alert · was 250</p>
+            </div>
+          </div>
         </div>
-        <TextLink to="/dashboard/report">Monthly report</TextLink>
-      </header>
+        <div className="flex flex-col justify-end gap-3" role="img" aria-label="Alerts per day, last 7 days">
+          <div className="flex h-40 items-end gap-3">
+            {days.map((d, i) => (
+              <div key={d.from} className="mx-auto flex h-full w-full max-w-[28px] flex-1 flex-col justify-end gap-[3px]">
+                {d.c + d.m + d.n === 0 ? (
+                  <span className="h-1.5 rounded-full bg-[var(--grid)]" />
+                ) : (
+                  <>
+                    {d.n > 0 && <span className="anim-grow-y rounded-[6px] bg-[var(--neutral-state)] opacity-40" style={{ height: `${(d.n / peak) * 100}%`, ...stagger(i) }} />}
+                    {d.m > 0 && <span className="anim-grow-y rounded-[6px] bg-major-fill" style={{ height: `${(d.m / peak) * 100}%`, ...stagger(i) }} />}
+                    {d.c > 0 && <span className="anim-grow-y rounded-[6px] bg-critical" style={{ height: `${(d.c / peak) * 100}%`, ...stagger(i) }} />}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-3">
+            {days.map((d) => (
+              <span key={d.from} className={cx('t-small flex-1 text-center', d.from === today ? 'font-semibold text-ink' : 'text-muted')}>
+                {d.from === today ? 'Today' : weekday(d.from).slice(0, 3)}
+              </span>
+            ))}
+          </div>
+          <div className="t-small flex gap-4 text-muted">
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-critical" />Critical</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-major-fill" />Major</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--neutral-state)] opacity-40" />Minor</span>
+          </div>
+        </div>
+      </section>
 
-      <TopAlerts s={s} now={now} week={week} />
+      {/* the alerts that mattered: one card each, the story opens on demand */}
+      <section className="flex flex-col gap-3" aria-label="Top alerts this week">
+        <div className="flex items-end justify-between">
+          <h2 className="t-small-strong text-muted">Top alerts this week</h2>
+          <TextLink to="/dashboard/tickets?tab=all">All past alerts</TextLink>
+        </div>
+        {top.length ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {top.map((t, i) => (
+              <AlertCard key={t.id} s={s} t={t} now={now} i={i} onOpen={() => setOpen(t.id)} />
+            ))}
+          </div>
+        ) : (
+          <p className="t-body rounded-[16px] bg-sunken px-5 py-4 text-muted">Nothing serious this week.</p>
+        )}
+      </section>
 
-      <DayCalendar s={s} now={now} />
+      <Drawer
+        open={!!picked}
+        title="What happened"
+        onClose={() => setOpen(null)}
+        footer={picked ? <TextLink to={`/dashboard/tickets/${picked.id}`}>Full alert</TextLink> : undefined}
+      >
+        {picked && <AlertStory s={s} t={picked} now={now} />}
+      </Drawer>
     </div>
   );
 }
 
-/** The alerts of the last week that matter most: headings on the right, the picked one's whole story on the left. */
-function TopAlerts({ s, now, week }: { s: MillState; now: number; week: Ticket[] }) {
-  const SEV = { critical: 0, major: 1, minor: 2 } as const;
-  const top = week
-    .filter((t) => t.severity !== 'minor')
-    .sort((a, b) => SEV[a.severity] - SEV[b.severity] || (b.affectedKg ?? 0) - (a.affectedKg ?? 0) || b.createdAt - a.createdAt)
-    .slice(0, 6);
-  const [pick, setPick] = useState<string | null>(null);
-  const t = top.find((x) => x.id === pick) ?? top[0];
+/** One alert as a card: the frame, what failed, and a small journey bar (wait, then fixing). */
+function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; now: number; i: number; onOpen: () => void }) {
+  const r = t.readings[0];
+  const what = r ? `${failWord(limitFor(s, t.productId, r), r.test, r.value)} · ${withUnit(r.test, r.value)}` : t.title;
+  const falseAlarm = t.closeReason === 'sample_error';
+  const wait = t.workingAt ? (t.workingAt - t.alertAt) / 60000 : (now - t.alertAt) / 60000;
+  const fix = t.fixedAt && t.workingAt ? (t.fixedAt - t.workingAt) / 60000 : t.workingAt ? (now - t.workingAt) / 60000 : 0;
+  const total = Math.max(1, wait + fix);
+  const late = wait > 5;
+  const critical = t.severity === 'critical';
+  const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.max(1, Math.round(m))} min`);
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      <Section title="Top alerts last week" sub="Most serious first · click one to read what happened" aside={<TextLink to="/dashboard/tickets?tab=all">All past alerts</TextLink>}>
-        {top.length ? (
-          <ul className="-mx-2 flex flex-col gap-1">
-            {top.map((x) => {
-              const on = x.id === t?.id;
-              return (
-                <li key={x.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPick(x.id)}
-                    aria-pressed={on}
-                    className={cx('flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors', on ? 'bg-brand-soft' : 'hover:bg-sunken')}
-                  >
-                    <span className={cx('size-2.5 shrink-0 rounded-full', x.severity === 'critical' ? 'bg-critical' : 'bg-major-fill')} aria-label={x.severity} />
-                    <span className="min-w-0 flex-1">
-                      <span className="t-small-strong block truncate">
-                        {frameWord(x.frameId)} · {x.title}
-                      </span>
-                      <span className="t-small block text-muted">
-                        {weekday(x.createdAt).slice(0, 3)} {dayMonth(x.createdAt)} · {x.status === 'closed' ? 'Fixed and closed' : 'Still open'}
-                      </span>
-                    </span>
-                    <ArrowRight size={14} className={on ? 'text-brand-text' : 'text-muted'} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="t-body text-muted">Nothing serious this week.</p>
-        )}
-      </Section>
-      <Section title="What happened" sub={t ? 'The alert you picked, start to finish' : undefined} aside={t ? <TextLink to={`/dashboard/tickets/${t.id}`}>Full alert</TextLink> : undefined}>
-        {t ? <AlertStory s={s} t={t} now={now} /> : <p className="t-body text-muted">No critical or major alerts in the last 7 days.</p>}
-      </Section>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      style={stagger(i)}
+      className="anim-in group flex flex-col gap-4 rounded-[20px] border border-line bg-raised p-5 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className={cx('grid size-12 shrink-0 place-items-center rounded-[14px] text-[20px] font-bold tabular-nums', critical ? 'bg-critical-soft text-critical' : 'bg-major-soft text-major')}>{Number(t.frameId.slice(3))}</span>
+        <span className="flex items-center gap-2">
+          <span className={cx('t-small-strong rounded-full px-3 py-1', t.status === 'closed' ? 'bg-ok-soft text-ok' : 'bg-critical-soft text-critical')}>{t.status === 'closed' ? 'Closed' : 'Open'}</span>
+          <ArrowRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-label="Read what happened" />
+        </span>
+      </span>
+      <span>
+        <span className="t-body-strong block">{what}</span>
+        <span className="t-small text-muted">
+          {weekday(t.createdAt).slice(0, 3)} {dayMonth(t.createdAt)} · {hhmm(t.createdAt)}
+        </span>
+      </span>
+      <span className="flex flex-col gap-2">
+        <span className="flex h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+          <span className={cx('anim-grow-x h-full', late ? 'bg-critical' : 'bg-[var(--ok)]')} style={{ width: `${Math.max(4, (wait / total) * 100)}%` }} />
+          {fix > 0 && <span className="anim-grow-x h-full bg-[var(--neutral-state)] opacity-50" style={{ width: `${(fix / total) * 100}%`, ...stagger(2) }} />}
+        </span>
+        <span className="t-small flex justify-between text-muted">
+          <span className={late ? 'font-semibold text-critical' : 'text-ok'}>Started in {mins(wait)}</span>
+          <span>{falseAlarm ? 'false alarm' : t.fixedAt ? `fixed in ${mins(fix)}` : t.status === 'closed' ? 'closed' : t.workingAt ? 'being fixed' : 'not started'}</span>
+        </span>
+      </span>
+    </button>
   );
 }
 

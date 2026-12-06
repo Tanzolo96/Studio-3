@@ -23,7 +23,10 @@ Optional on the way: send a fitter, mark "waiting for a spare part" (pauses the 
 
 ## The dashboard: the record and the go-between
 
-- **Overview** (first page for everyone): live alerts (what failed, who QC Alert is waiting on, how long, which step, the last message), latest messages and this month. The plant head's Overview is information only, no decisions: the top 4 critical/major alerts of the last 7 days with what the person who fixed each one reported (part, cause, fixing time, yarn before the fix), a link to all past alerts, response by shift and what is live now. He sees the same Monthly report as the QC manager.
+- **Overview** (first page for everyone), redesigned after the jury (6 Dec 2026) for less reading and clearer hierarchy; details open in a side panel only when asked:
+  - *QC manager:* one hero answering "is anything wrong?": all 24 frames as a strip (green running, red alert, amber being fixed, outlined waiting for re-test, dots for repeat frames), or the live alert as a big card when one is open. Then three picture tiles (time to "I'm fixing" as a ring against 5 min, fixing time as a 4-week trend, yarn before the fix against 250 kg), at most three "worth a look" cards, and one line of today's activity. Tiles and the activity line open side panels.
+  - *Supervisor:* the same, for his own frames only (e.g. 1–12), with hints about his shift.
+  - *Plant head:* this week at a glance (critical count, still open, a 7-day column chart, time to start fixing, yarn per alert), then the top alerts as cards with a small journey bar (wait, then fixing). The story of an alert opens in a side panel in plain sentences. The calendar lives in the Monthly report.
 - **History:** one list (no board) of every alert with its fix report (part, cause, fixing time, yarn made on that lot since the last good test) and full message log. Search by frame.
 - **Messages:** every message QC Alert sent (to whom, how) and every answer from the floor, by day; who it is waiting on right now.
 - **Rules:**

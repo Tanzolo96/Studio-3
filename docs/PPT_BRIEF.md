@@ -84,7 +84,8 @@ The mill: 24 ring frames, 3 shifts (A 06–14, B 14–22, C 22–06), 4 yarns (3
 6. **Plant head Overview**: decisions removed; "Top alerts last week" (headings only) on the left, "What happened" on the right as plain sentences; calendar below.
 7. **Live jury demo**: phones and laptop in one live room; its own page with QR codes, connected devices, shared mill clock with Skip 5/10 min, Reset demo.
 8. **Phone app made simpler and Hindi added** (14 Nov): English / हिंदी switch; fix report cut to one question; lab tester sees who was told and a live status of each report; "Later" on escalated pop-ups; typing no longer loses focus; the app redraws once a second instead of four times.
-9. **Phone app polish**: no zoom-jumps on iPhone (text boxes ≥16px), no page bounce, keyboard no longer squeezes the layout, fewer animations, clean window on a laptop.
+9. **Dashboard redesigned after jury feedback** (6 Dec): Overview cut from ~360 to ~130 words and from ~1,600 px to one screen; one hero per role, three visual tiles, side panels for detail on demand, plant head alert cards with a journey bar and the story in a side panel.
+10. **Phone app polish**: no zoom-jumps on iPhone (text boxes ≥16px), no page bounce, keyboard no longer squeezes the layout, fewer animations, clean window on a laptop.
 
 ---
 
