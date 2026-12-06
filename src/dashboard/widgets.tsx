@@ -7,6 +7,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Add,
+  ArrowUpRight,
+  EarthFilled,
   ArrowRight,
   Calendar,
   ChartColumn,
@@ -32,14 +34,14 @@ import { covers, frameWord } from '../engine/reducer';
 import { median, messagesFor, type Message } from '../engine/selectors';
 import { BASELINE_KG, shiftResponse, topCauses, yarnSaved } from '../engine/analytics';
 import { DAY, HOUR, dayMonth, hhmm, mill, millDayKey, timer } from '../engine/time';
-import { BarList, CountUp, Ring, ShiftBars, Sparkline } from '../ui/charts';
+import { BarList, CountUp, Ring, ShiftBars } from '../ui/charts';
 import { cx } from '../ui/primitives';
 import { Compare, Drawer, FrameStrip, hints, since, StripLegend, type Hint } from './home';
 import { MessageList } from './Live';
 import { AlertCard, AlertStory } from './plant';
 
 type Size = 1 | 2 | 3;
-export type WidgetId = 'frames' | 'start' | 'fix' | 'yarn' | 'hints' | 'activity' | 'calendar' | 'causes' | 'parts' | 'shifts' | 'repeat' | 'week' | 'topAlerts';
+export type WidgetId = 'frames' | 'start' | 'fix' | 'yarn' | 'hints' | 'activity' | 'calendar' | 'heat' | 'causes' | 'parts' | 'shifts' | 'repeat' | 'week' | 'topAlerts';
 type Slot = { id: WidgetId; size: Size };
 type Panel = null | 'start' | 'fix' | 'yarn' | 'activity' | { day: number } | { story: string };
 const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -48,24 +50,44 @@ const SIZE_WORD: Record<Size, string> = { 1: 'S', 2: 'M', 3: 'L' };
 
 // ---------- the numbers every widget draws from ----------
 type Data = ReturnType<typeof useBoardData>;
-function useBoardData(s: MillState, now: number, user: User) {
+function useBoardData(s: MillState, now: number, user: User, days = 30) {
   const sup = user.role === 'supervisor';
   const mine = (t: Ticket) => !sup || covers(user, t.frameId) || t.seenBy === user.id;
   return useMemo(() => {
     const today = mill(millDayKey(now));
-    const since30 = today - 29 * DAY;
+    const since30 = today - (days - 1) * DAY;
     const all = s.tickets.filter((t) => t.createdAt <= now && mine(t));
     const month = all.filter((t) => t.createdAt >= since30 && t.severity !== 'minor');
     const half = (from: number, to: number) => all.filter((t) => t.severity !== 'minor' && t.createdAt >= from && t.createdAt < to);
-    const recent = half(now - 15 * DAY, now + 1);
-    const before = half(now - 30 * DAY, now - 15 * DAY);
+    const recent = half(now - (days / 2) * DAY, now + 1);
+    const before = half(now - days * DAY, now - (days / 2) * DAY);
+    const prevPeriod = all.filter((t) => t.createdAt >= since30 - days * DAY && t.createdAt < since30);
     const startOf = (ts: Ticket[]) => median(ts.filter((t) => t.workingAt).map((t) => t.workingAt! - t.alertAt));
     const fixOf = (ts: Ticket[]) => median(ts.filter((t) => t.fixedAt && t.workingAt).map((t) => t.fixedAt! - t.workingAt!));
     const starts = month.filter((t) => t.workingAt).map((t) => t.workingAt! - t.alertAt);
-    const weeks = [3, 2, 1, 0].map((w) => {
-      const xs = month.filter((t) => t.fixedAt && t.workingAt && t.createdAt > now - (w + 1) * 7 * DAY && t.createdAt <= now - w * 7 * DAY).map((t) => (t.fixedAt! - t.workingAt!) / 60000);
-      return median(xs) ?? null;
-    });
+    // Fixing time in 6 steps across this period, and the same for the period before (dashed line).
+    const steps = (from: number) =>
+      Array.from({ length: 6 }, (_, k) => {
+        const a = from + (k * days * DAY) / 6;
+        const b = from + ((k + 1) * days * DAY) / 6;
+        return median(all.filter((t) => t.fixedAt && t.workingAt && t.createdAt >= a && t.createdAt < b).map((t) => (t.fixedAt! - t.workingAt!) / 60000)) ?? null;
+      });
+    const weeks = steps(since30);
+    const weeksBefore = steps(since30 - days * DAY);
+    // Alerts per frame this period and the one before (the hero barcode).
+    const perFrame = new Map<string, number>();
+    const perFramePrev = new Map<string, number>();
+    for (const t of all) {
+      if (t.createdAt >= since30) perFrame.set(t.frameId, (perFrame.get(t.frameId) ?? 0) + 1);
+      else if (t.createdAt >= since30 - days * DAY) perFramePrev.set(t.frameId, (perFramePrev.get(t.frameId) ?? 0) + 1);
+    }
+    // Alerts by weekday and time of day (four-hour blocks), this period.
+    const heat = Array.from({ length: 6 }, () => Array(7).fill(0) as number[]);
+    for (const t of all) {
+      if (t.createdAt < since30) continue;
+      const d = new Date(t.createdAt + 5.5 * HOUR);
+      heat[Math.floor(d.getUTCHours() / 4)][(d.getUTCDay() + 6) % 7] += 1;
+    }
     const parts = new Map<string, number>();
     for (const t of month) if (t.part) parts.set(t.part, (parts.get(t.part) ?? 0) + 1);
     const byFrame = new Map<string, number>();
@@ -97,6 +119,13 @@ function useBoardData(s: MillState, now: number, user: User) {
       fix: fixOf(month),
       fixDelta: fixOf(recent) !== undefined && fixOf(before) !== undefined ? fixOf(recent)! - fixOf(before)! : undefined,
       weeks,
+      weeksBefore,
+      perFrame,
+      perFramePrev,
+      prevPeriod,
+      heat,
+      since: since30,
+      days,
       kg: kgs.length ? kgs.reduce((a, b) => a + b, 0) / kgs.length : yarnSaved(s, now, since30).avgHeld,
       shifts: shiftResponse(month),
       causes: topCauses(month).slice(0, 5),
@@ -114,7 +143,7 @@ function useBoardData(s: MillState, now: number, user: User) {
     };
     // recompute once a mill minute
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, Math.floor(now / 60000), user.id]);
+  }, [s, Math.floor(now / 60000), user.id, days]);
 }
 
 // ---------- small pieces ----------
@@ -130,7 +159,7 @@ function Delta({ ms, lowerIsBetter = true }: { ms?: number; lowerIsBetter?: bool
   );
 }
 
-export const PALETTE = ['var(--brand)', 'var(--data)', 'var(--major-fill)', 'var(--ok)', 'var(--neutral-state)'];
+export const PALETTE = ['var(--v4, var(--brand))', 'var(--lime, var(--ok))', 'var(--v5, var(--data))', 'var(--v3, var(--major-fill))', 'var(--neutral-state)'];
 export function Donut({ items, size = 120 }: { items: { name: string; value: number }[]; size?: number }) {
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   const r = size / 2 - 10;
@@ -149,22 +178,69 @@ export function Donut({ items, size = 120 }: { items: { name: string; value: num
   );
 }
 
+/** Smooth line for this period (lime, filled) against the period before (dashed), with the latest values as pills. */
+function Curve({ now: a, before: b, height }: { now: (number | null)[]; before: (number | null)[]; height: number }) {
+  const W = 320;
+  const vals = [...a, ...b].filter((x): x is number => x !== null);
+  if (vals.length < 2) return <span className="t-small text-muted">Not enough fixes yet.</span>;
+  const max = Math.max(...vals) * 1.15;
+  const min = Math.min(...vals) * 0.7;
+  const pts = (xs: (number | null)[]) => xs.map((v, i) => (v === null ? null : [(i / (xs.length - 1)) * W, height - 8 - ((v - min) / (max - min || 1)) * (height - 24)] as [number, number])).filter((p): p is [number, number] => !!p);
+  const smooth = (p: [number, number][]) =>
+    p.reduce((acc, [x, y], i) => {
+      if (!i) return `M${x},${y}`;
+      const [px, py] = p[i - 1];
+      const cx = (px + x) / 2;
+      return `${acc} C${cx},${py} ${cx},${y} ${x},${y}`;
+    }, '');
+  const pa = pts(a);
+  const pb = pts(b);
+  const lastA = [...a].reverse().find((x) => x !== null);
+  const lastB = [...b].reverse().find((x) => x !== null);
+  return (
+    <span className="relative block">
+      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height }} role="img" aria-label="Fixing time across this period, against the period before">
+        <defs>
+          <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--lime)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--lime)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {pb.length > 1 && <path d={smooth(pb)} fill="none" stroke="var(--neutral-state)" strokeWidth="1.5" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />}
+        {pa.length > 1 && <path d={`${smooth(pa)} L${pa.at(-1)![0]},${height} L${pa[0][0]},${height} Z`} fill="url(#curve-fill)" className="anim-fade" />}
+        {pa.length > 1 && <path d={smooth(pa)} fill="none" stroke="var(--lime)" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={100} strokeDasharray={100} className="anim-draw" />}
+      </svg>
+      <span className="absolute top-0 right-0 flex flex-col items-end gap-1">
+        {lastA !== undefined && <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px]"><span className="h-2.5 w-0.5 rounded-full bg-[var(--lime)]" />{Math.round(lastA as number)} min</span>}
+        {lastB !== undefined && <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px] text-muted"><span className="h-2.5 w-0.5 rounded-full bg-[var(--neutral-state)]" />{Math.round(lastB as number)} min</span>}
+      </span>
+    </span>
+  );
+}
+
 function Card({ icon, tint, title, aside, children, onOpen, className }: { icon: ReactNode; tint: string; title: string; aside?: ReactNode; children: ReactNode; onOpen?: () => void; className?: string }) {
   const body = (
     <>
       <span className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2.5">
-          <span className={cx('grid size-8 place-items-center rounded-[10px]', tint)}>{icon}</span>
-          <span className="t-small-strong">{title}</span>
+        <span className="flex items-center gap-2.5" data-tint={tint}>
+          <span className="text-ink">{icon}</span>
+          <span className="text-[16px] tracking-[-0.01em]">{title}</span>
         </span>
-        {aside}
+        <span className="flex items-center gap-2">
+          {aside}
+          {onOpen && (
+            <span className="grid size-9 place-items-center rounded-full bg-sunken text-ink transition-transform group-hover:rotate-45" aria-hidden>
+              <ArrowUpRight size={16} />
+            </span>
+          )}
+        </span>
       </span>
       <span className="flex min-h-0 flex-1 flex-col">{children}</span>
     </>
   );
-  const cls = cx('flex h-full w-full min-w-0 flex-col gap-4 rounded-[20px] border border-line bg-raised p-5 text-left', className);
+  const cls = cx('flex h-full w-full min-w-0 flex-col gap-5 rounded-[var(--panel-radius)] bg-raised p-6 text-left', className);
   return onOpen ? (
-    <button type="button" onClick={onOpen} className={cx(cls, 'group transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet')}>
+    <button type="button" onClick={onOpen} className={cx(cls, 'group transition-transform hover:-translate-y-0.5')}>
       {body}
     </button>
   ) : (
@@ -183,7 +259,7 @@ const REG: Record<WidgetId, Def> = {
     icon: Grid,
     sizes: [3, 2],
     render: ({ s, now, d, frames, open, nav, user }) => (
-      <div className="flex h-full flex-col gap-5 rounded-[24px] border border-line bg-raised p-6">
+      <div className="flex h-full flex-col gap-5 rounded-[var(--panel-radius)] border border-line bg-raised p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="grid size-12 place-items-center rounded-full bg-ok-soft text-ok">
@@ -239,12 +315,10 @@ const REG: Record<WidgetId, Def> = {
     render: ({ d, open, size }) => (
       <Card icon={<Tools size={16} />} tint="bg-major-soft text-major" title="Fixing time" aside={<Delta ms={d.fixDelta} />} onOpen={() => open('fix')}>
         <span className="t-stat">{d.fix !== undefined ? <CountUp value={d.fix / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'}</span>
-        <span className="mt-2 block">
-          <Sparkline values={d.weeks} height={size > 1 ? 70 : 48} color="var(--major-fill)" label="Fixing time, week by week" />
-        </span>
-        <span className="t-small mt-1 flex justify-between text-muted">
-          <span>4 weeks ago</span>
-          <span>this week</span>
+        <Curve now={d.weeks} before={d.weeksBefore} height={size > 1 ? 120 : 96} />
+        <span className="t-small flex items-center gap-4 text-muted">
+          <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full bg-[var(--lime)]" />This {PERIOD_UNIT[d.days]}</span>
+          <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-[var(--neutral-state)]" />The one before</span>
         </span>
       </Card>
     ),
@@ -318,18 +392,25 @@ const REG: Record<WidgetId, Def> = {
         }
       >
         {d.activity.length ? (
-          <ol className="relative flex flex-col gap-3 pl-5">
-            <span className="absolute top-1.5 bottom-1.5 left-[4px] w-px bg-[var(--grid)]" aria-hidden />
-            {d.activity.slice(0, 4).map((m, i) => (
-              <li key={i} className="anim-in relative" style={stagger(i)}>
-                <span className={cx('absolute -left-5 top-1.5 size-[9px] rounded-full ring-4 ring-[var(--surface-raised)]', m.dir === 'out' ? 'bg-[var(--brand)]' : 'bg-[var(--ok)]')} aria-hidden />
-                <span className="t-small block truncate">
-                  <span className="t-data text-muted">{hhmm(m.at)}</span> <span className="font-semibold">{m.dir === 'out' ? `To ${m.who.split(',')[0]}` : m.who.split(',')[0]}</span>
-                </span>
-                <span className="t-small block truncate text-muted">{m.text}</span>
-              </li>
-            ))}
-          </ol>
+          <ul className="flex flex-col gap-1">
+            {d.activity.slice(0, 5).map((m, i) => {
+              const fixed = /fixed|closed|passed/i.test(m.text);
+              const chip = m.dir === 'out' ? { w: 'Sent', c: 'bg-[var(--brand)]' } : fixed ? { w: 'Done', c: 'bg-[var(--lime)]' } : { w: 'Answer', c: 'bg-[var(--v5)]' };
+              return (
+                <li key={i} className="anim-in grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-1.5" style={stagger(i)}>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px]">{m.dir === 'out' ? m.who.split(',')[0] : m.who.split(',')[0]}</span>
+                    <span className="t-small block truncate text-muted">{m.t ? `${m.t.frameId} · ` : ''}{m.text}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-[12px]">
+                    <span className={cx('size-1.5 rounded-full', chip.c)} />
+                    {chip.w}
+                  </span>
+                  <span className="t-data w-11 text-right text-[12px] text-muted">{hhmm(m.at)}</span>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <span className="t-small text-muted">Quiet today.</span>
         )}
@@ -344,7 +425,7 @@ const REG: Record<WidgetId, Def> = {
     render: ({ d, now, open }) => {
       const today = mill(millDayKey(now));
       const lead = (new Date(d.days35[0].from + 5.5 * HOUR).getUTCDay() + 6) % 7;
-      const shade = (n: number) => (n === 0 ? 'bg-sunken text-muted' : n === 1 ? 'bg-ok-soft text-ok' : n === 2 ? 'bg-major-soft text-major' : 'bg-critical text-on-critical');
+      const shade = (n: number) => (n === 0 ? 'bg-sunken text-muted' : n === 1 ? 'bg-[var(--v2)] text-ink' : n === 2 ? 'bg-[var(--v4)] text-white' : 'bg-critical text-on-critical');
       return (
         <Card icon={<Calendar size={16} />} tint="bg-sunken text-ink" title="Alerts calendar" aside={<span className="t-small text-muted">last 5 weeks</span>}>
           <span className="grid grid-cols-7 gap-1 text-center">
@@ -370,9 +451,44 @@ const REG: Record<WidgetId, Def> = {
             ))}
           </span>
           <span className="t-small mt-3 flex gap-3 text-muted">
-            <span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-ok-soft ring-1 ring-[var(--ok)]" />1</span>
-            <span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-major-soft ring-1 ring-[var(--major-fill)]" />2</span>
+            <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-[var(--v2)]" />1</span>
+            <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-[var(--v4)]" />2</span>
             <span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-critical" />3+</span>
+          </span>
+        </Card>
+      );
+    },
+  },
+  heat: {
+    title: 'Alerts by time',
+    desc: 'When alerts happen: weekday against time of day, darker means more.',
+    icon: EarthFilled,
+    sizes: [1, 2],
+    render: ({ d }) => {
+      const max = Math.max(1, ...d.heat.flat());
+      const shade = (n: number) => (n === 0 ? 'var(--v1)' : n / max <= 0.25 ? 'var(--v2)' : n / max <= 0.5 ? 'var(--v3)' : n / max <= 0.75 ? 'var(--v4)' : 'var(--v5)');
+      return (
+        <Card icon={<Time size={18} />} tint="" title="Alerts by time" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
+          <span className="grid grid-cols-[40px_repeat(7,minmax(0,1fr))] gap-1.5" role="img" aria-label="Alerts by weekday and time of day">
+            <span />
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+              <span key={w} className="text-center text-[11px] text-muted">{w}</span>
+            ))}
+            {d.heat.map((row, r) => (
+              <span key={r} className="contents">
+                <span className="self-center text-[11px] text-muted">{String(r * 4).padStart(2, '0')}:00</span>
+                {row.map((n, c) => (
+                  <span key={c} title={`${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][c]} ${String(r * 4).padStart(2, '0')}–${String(r * 4 + 4).padStart(2, '0')}: ${n} alert${n === 1 ? '' : 's'}`} className="anim-pop h-6 rounded-[7px]" style={{ background: shade(n), ...stagger(r * 7 + c) }} />
+                ))}
+              </span>
+            ))}
+          </span>
+          <span className="flex items-center justify-end gap-1.5 text-[11px] text-muted">
+            Less
+            {['var(--v1)', 'var(--v2)', 'var(--v3)', 'var(--v4)', 'var(--v5)'].map((c) => (
+              <span key={c} className="size-3 rounded-[4px]" style={{ background: c }} />
+            ))}
+            More
           </span>
         </Card>
       );
@@ -384,7 +500,7 @@ const REG: Record<WidgetId, Def> = {
     icon: ChartPie,
     sizes: [1, 2],
     render: ({ d, size }) => (
-      <Card icon={<ChartPie size={16} />} tint="bg-data-soft text-ink" title="Causes" aside={<span className="t-small text-muted">30 days</span>}>
+      <Card icon={<ChartPie size={16} />} tint="bg-data-soft text-ink" title="Causes" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
         {d.causes.length ? (
           <span className="flex flex-1 items-center gap-5 py-1">
             <span className="relative">
@@ -444,7 +560,7 @@ const REG: Record<WidgetId, Def> = {
     render: ({ d }) => {
       const max = Math.max(1, ...d.repeats.map(([, n]) => n));
       return (
-        <Card icon={<Repeat size={16} />} tint="bg-critical-soft text-critical" title="Frames that repeat" aside={<span className="t-small text-muted">30 days</span>}>
+        <Card icon={<Repeat size={16} />} tint="bg-critical-soft text-critical" title="Frames that repeat" aside={<span className="t-small text-muted">{PERIOD_WORD[d.days]}</span>}>
           <span className="flex flex-col gap-2.5">
             {d.repeats.map(([f, n], i) => (
               <Link key={f} to={`/dashboard/tickets?frame=${f}&tab=all`} className="t-small group flex items-center gap-3">
@@ -536,33 +652,35 @@ const REG: Record<WidgetId, Def> = {
 
 const DEFAULTS: Record<string, Slot[]> = {
   qc: [
-    { id: 'frames', size: 3 },
-    { id: 'start', size: 1 },
     { id: 'fix', size: 1 },
-    { id: 'yarn', size: 1 },
+    { id: 'heat', size: 1 },
+    { id: 'activity', size: 1 },
     { id: 'hints', size: 3 },
     { id: 'causes', size: 1 },
+    { id: 'yarn', size: 1 },
     { id: 'calendar', size: 1 },
-    { id: 'activity', size: 1 },
   ],
   supervisor: [
-    { id: 'frames', size: 3 },
-    { id: 'start', size: 1 },
     { id: 'fix', size: 1 },
+    { id: 'heat', size: 1 },
+    { id: 'activity', size: 1 },
     { id: 'repeat', size: 1 },
-    { id: 'activity', size: 2 },
     { id: 'calendar', size: 1 },
+    { id: 'hints', size: 1 },
   ],
   plant: [
-    { id: 'week', size: 3 },
     { id: 'topAlerts', size: 3 },
-    { id: 'start', size: 1 },
+    { id: 'heat', size: 1 },
     { id: 'yarn', size: 1 },
     { id: 'causes', size: 1 },
   ],
 };
+export type Period = 7 | 30 | 90;
+export const PERIOD_WORD: Record<number, string> = { 7: 'this week', 30: 'this month', 90: 'this quarter' };
+const PERIOD_UNIT: Record<number, string> = { 7: 'week', 30: 'month', 90: 'quarter' };
 const defaultsFor = (role: string) => DEFAULTS[role] ?? DEFAULTS.qc;
-const key = (u: User) => `qc.board.v1.${u.id}`;
+const key = (u: User) => `qc.board.v2.${u.id}`;
+const periodKey = (u: User) => `qc.board.period.${u.id}`;
 function loadLayout(u: User): Slot[] {
   try {
     const raw = JSON.parse(localStorage.getItem(key(u)) ?? 'null');
@@ -580,6 +698,22 @@ function loadLayout(u: User): Slot[] {
 export function useBoard(user: User) {
   const [layout, setLayout] = useState<Slot[]>(() => loadLayout(user));
   const [editing, setEditing] = useState(false);
+  const [period, setPeriodState] = useState<Period>(() => {
+    try {
+      const v = Number(localStorage.getItem(periodKey(user)));
+      return v === 7 || v === 90 ? v : 30;
+    } catch {
+      return 30;
+    }
+  });
+  const setPeriod = (p: Period) => {
+    setPeriodState(p);
+    try {
+      localStorage.setItem(periodKey(user), String(p));
+    } catch {
+      /* not saved */
+    }
+  };
   const save = (next: Slot[]) => {
     setLayout(next);
     try {
@@ -596,7 +730,7 @@ export function useBoard(user: User) {
     }
     setLayout(defaultsFor(user.role));
   };
-  return { layout, save, reset, editing, setEditing };
+  return { layout, save, reset, editing, setEditing, period, setPeriod };
 }
 
 export function CustomiseButton({ editing, onClick }: { editing: boolean; onClick: () => void }) {
@@ -614,7 +748,7 @@ export function CustomiseButton({ editing, onClick }: { editing: boolean; onClic
 
 export function WidgetBoard({ s, now, user, frames, board }: { s: MillState; now: number; user: User; frames: string[]; board: ReturnType<typeof useBoard> }) {
   const nav = useNavigate();
-  const d = useBoardData(s, now, user);
+  const d = useBoardData(s, now, user, board.period);
   const [panel, setPanel] = useState<Panel>(null);
   const [library, setLibrary] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
@@ -798,3 +932,136 @@ export function WidgetBoard({ s, now, user, frames, board }: { s: MillState; now
 }
 
 
+
+// ---------- the hero: one big number, actions, and alerts per frame as a barcode ----------
+export function PeriodSwitch({ board }: { board: ReturnType<typeof useBoard> }) {
+  return (
+    <span className="flex rounded-full bg-raised p-1" role="radiogroup" aria-label="Period">
+      {([7, 30, 90] as Period[]).map((p) => (
+        <button
+          key={p}
+          type="button"
+          role="radio"
+          aria-checked={board.period === p}
+          onClick={() => board.setPeriod(p)}
+          className={cx('h-9 rounded-full px-5 text-[14px] transition-colors', board.period === p ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink')}
+        >
+          {p === 7 ? 'Week' : p === 30 ? 'Month' : 'Quarter'}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function Hero({ s, now, user, frames, board }: { s: MillState; now: number; user: User; frames: string[]; board: ReturnType<typeof useBoard> }) {
+  const d = useBoardData(s, now, user, board.period);
+  const nav = useNavigate();
+  const m = d.start !== undefined ? d.start / 60000 : undefined;
+  const mm = m !== undefined ? Math.floor(m) : undefined;
+  const ss = m !== undefined ? Math.round((m - Math.floor(m)) * 60) : undefined;
+  const bad = m !== undefined && m > 5;
+  // Frames in groups, one per supervisor range (frames 1–12, 13–24); a supervisor sees only his own.
+  const groups = [frames.filter((f) => Number(f.slice(3)) <= 12), frames.filter((f) => Number(f.slice(3)) > 12)].filter((g) => g.length);
+  const counts = frames.map((f) => d.perFrame.get(f) ?? 0);
+  const peak = Math.max(3, ...counts);
+  const avg = counts.reduce((a, b) => a + b, 0) / Math.max(1, frames.length);
+  const top = Math.max(...counts);
+  const liveOn = new Set(s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.createdAt <= now).map((t) => t.frameId));
+  const who = (g: string[]) => {
+    const sup = s.users.find((u) => u.role === 'supervisor' && u.shift === 'A' && u.frames && covers(u, g[0]));
+    return sup ? sup.name.split(' ')[0] : 'Supervisor';
+  };
+  const sum = (g: string[], map: Map<string, number>) => g.reduce((n, f) => n + (map.get(f) ?? 0), 0);
+  return (
+    <section className="anim-in grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,2fr)]" aria-label="At a glance">
+      <div className="flex flex-col justify-end gap-5">
+        <div>
+          <p className="text-[15px] text-muted">Time to “I’m fixing”</p>
+          <p className="mt-2 flex items-baseline gap-3">
+            <span className={cx('text-[64px] leading-none font-medium tracking-[-0.04em] tabular-nums', bad && 'text-critical')}>
+              {mm !== undefined ? (
+                <>
+                  {mm}
+                  <span className="text-muted">:{String(ss).padStart(2, '0')}</span>
+                </>
+              ) : (
+                '–'
+              )}
+            </span>
+            <Delta ms={d.startDelta} />
+          </p>
+          <p className="mt-4 text-[14px] text-muted">
+            Within the 5 min target: <span className="font-medium text-ink">{d.onTime} of {d.starts}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => nav('/dashboard/tickets')} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-surface">
+            Alerts <ArrowUpRight size={16} />
+          </button>
+          <button type="button" onClick={() => nav(user.role === 'supervisor' ? '/dashboard/messages' : '/dashboard/report')} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-surface">
+            {user.role === 'supervisor' ? 'Messages' : 'Report'} <ArrowUpRight size={16} />
+          </button>
+          <button type="button" aria-label={board.editing ? 'Done customising' : 'Customise the board'} onClick={() => board.setEditing(!board.editing)} className={cx('grid size-11 place-items-center rounded-full border transition-colors', board.editing ? 'border-transparent bg-[var(--lime)] text-[var(--on-lime)]' : 'border-line-strong text-ink hover:bg-raised')}>
+            {board.editing ? <Checkmark size={18} /> : <Grid size={18} />}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="relative flex min-w-0 gap-6">
+          {groups.map((g, gi) => {
+            const n = sum(g, d.perFrame);
+            const before = sum(g, d.perFramePrev);
+            const change = before >= 3 ? Math.round(((n - before) / before) * 100) : undefined;
+            return (
+              <div key={gi} className={cx('flex min-w-0 flex-1 flex-col gap-3', gi > 0 && 'border-l border-line pl-6')}>
+                <p className="text-[22px] font-medium tracking-[-0.02em] tabular-nums">
+                  {n} <span className="text-[14px] font-normal text-muted">alerts</span>
+                </p>
+                <div className="relative h-36">
+                  {/* the average, dashed across the bars */}
+                  <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--line-strong)]" style={{ bottom: `${(avg / peak) * 100}%` }} aria-hidden />
+                  {gi === groups.length - 1 && (
+                    <span className="absolute right-0 z-[1] translate-y-1/2 rounded-full bg-sunken px-2.5 py-0.5 text-[11px] text-muted" style={{ bottom: `${(avg / peak) * 100}%` }}>
+                      Average {avg.toFixed(1)}
+                    </span>
+                  )}
+                  <div className="flex h-full items-end gap-[5px]">
+                    {g.map((f, i) => {
+                      const c = d.perFrame.get(f) ?? 0;
+                      const live = liveOn.has(f);
+                      const hot = c === top && c >= 2;
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => nav(`/dashboard/tickets?frame=${f}&tab=all`)}
+                          title={`${frameWord(f)}: ${c} alert${c === 1 ? '' : 's'} ${PERIOD_WORD[d.days]}${live ? ' · open now' : ''}`}
+                          aria-label={`${frameWord(f)}, ${c} alerts`}
+                          className={cx('anim-grow-y min-w-[6px] flex-1 rounded-full transition-opacity hover:opacity-80', live && 'pulse-critical')}
+                          style={{ height: `${Math.max(8, (c / peak) * 100)}%`, background: live ? 'var(--critical)' : hot ? 'var(--lime)' : c === 0 ? 'var(--v1)' : c === 1 ? 'var(--v3)' : 'var(--v4)', ...stagger(i + gi * 12) }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <p className="flex items-center gap-2 text-[13px] text-muted">
+                  {change !== undefined && <span className={cx('font-medium', change <= 0 ? 'text-[var(--lime-text)]' : 'text-critical')}>{change > 0 ? '+' : ''}{change}%</span>}
+                  Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))} · {who(g)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex justify-between text-[12px] text-muted">
+          <span>{dayMonth(d.since)}</span>
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-full bg-[var(--lime)]" />Most alerts</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-full bg-critical" />Open now</span>
+          </span>
+          <span>Today</span>
+        </div>
+      </div>
+    </section>
+  );
+}

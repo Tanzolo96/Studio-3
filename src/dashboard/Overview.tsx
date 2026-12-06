@@ -18,7 +18,7 @@ import { Donut, PALETTE } from './widgets';
 
 export function Panel({ title, sub, aside, children, className }: { title: string; sub?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('flex min-w-0 flex-col rounded-[12px] border border-line bg-raised p-5', className)}>
+    <section className={cx('flex min-w-0 flex-col rounded-[var(--panel-radius)] border border-line bg-raised p-5', className)}>
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="t-label text-muted">{title}</h2>
@@ -204,7 +204,7 @@ function QcOverview() {
           </div>
         </section>
 
-        <section className="divide-y divide-[var(--line)] rounded-[12px] border border-line bg-raised" aria-label="Health">
+        <section className="divide-y divide-[var(--line)] rounded-[var(--panel-radius)] border border-line bg-raised" aria-label="Health">
           <GaugeRow i={0} label="Frames running" value={`${states.running}`} goal={`${s.frames.length}`} pct={Math.round((states.running / s.frames.length) * 100)} />
           <GaugeRow i={1} label="Calm days, 30 days" value={`${calmDays}`} goal="30" pct={Math.round((calmDays / 30) * 100)} />
           <GaugeRow i={2} label="Holds decided" value={`${s.holds.filter((h) => h.status !== 'on_hold').length}`} goal={`${s.holds.length}`} pct={s.holds.length ? Math.round((s.holds.filter((h) => h.status !== 'on_hold').length / s.holds.length) * 100) : 100} />
@@ -239,7 +239,7 @@ function QcOverview() {
 
 function Goal({ i = 0, label, value, unit, goal, badge, note, chart }: { i?: number; label: string; value: ReactNode; unit?: string; goal?: string; badge?: { text: string; tone: 'good' | 'bad' }; note: string; chart?: ReactNode }) {
   return (
-    <div className="anim-in lift flex flex-col rounded-[12px] border border-line bg-raised p-5" style={{ '--i': i } as CSSProperties}>
+    <div className="anim-in lift flex flex-col rounded-[var(--panel-radius)] border border-line bg-raised p-5" style={{ '--i': i } as CSSProperties}>
       <div className="flex items-start justify-between gap-2">
         <p className="t-label min-w-0 text-muted">{label}</p>
         {badge && <span className={cx('t-label shrink-0 whitespace-nowrap rounded-[4px] px-1.5 text-[10px]', badge.tone === 'good' ? 'bg-ok-soft text-ok' : 'bg-critical-soft text-critical')}>{badge.text}</span>}
@@ -458,7 +458,7 @@ export function Report() {
         }
       />
 
-      <section className="anim-in grid grid-cols-2 divide-x divide-y divide-[var(--line)] overflow-hidden rounded-[12px] border border-line bg-raised lg:grid-cols-4 lg:divide-y-0" aria-label="Month in numbers">
+      <section className="anim-in grid grid-cols-2 divide-x divide-y divide-[var(--line)] overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised lg:grid-cols-4 lg:divide-y-0" aria-label="Month in numbers">
         <ReportStat label="Critical and major alerts" value={<CountUp value={a.serious.length} />} note={`${a.crit} critical`} />
         <ReportStat label="Median time to I’m fixing" value={seenNow !== null ? <CountUp value={seenNow * 60} format={(v) => timer(v * 1000)} /> : '–'} note="Limit 5:00" tone={seenNow !== null && seenNow > 5 ? 'bad' : 'good'} />
         <ReportStat label="Median fixing time" value={a.fixingMedian ? <CountUp value={a.fixingMedian / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'} note={`From ${a.reports} fix report${a.reports === 1 ? '' : 's'}`} />

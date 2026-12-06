@@ -11,7 +11,7 @@ import { covers, failWord, frameWord, limitFor, withUnit } from '../engine/reduc
 import { shiftResponse, topCauses } from '../engine/analytics';
 import { DAY, HOUR, dayMonth, hhmm, mill, millDayKey, millHour, shiftAt, timer } from '../engine/time';
 import { cx, SeverityBadge } from '../ui/primitives';
-import { CustomiseButton, useBoard, WidgetBoard } from './widgets';
+import { Hero, PeriodSwitch, useBoard, WidgetBoard } from './widgets';
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const greeting = (now: number) => {
@@ -70,11 +70,11 @@ export function Greeting({ now, user, right }: { now: number; user: User; right?
   return (
     <header className="anim-in flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="t-small text-muted">
+        <p className="text-[14px] text-muted">
           {WEEKDAY[new Date(now + 5.5 * HOUR).getUTCDay()]} {dayMonth(now)} · {shiftAt(now)} shift · {hhmm(now)}
         </p>
-        <h1 className="t-page mt-0.5">
-          {greeting(now)}, {user.name.split(' ')[0]}
+        <h1 className="mt-1 text-[44px] leading-[1.1] font-normal tracking-[-0.03em]">
+          {greeting(now)}, <span className="text-muted">{user.name.split(' ')[0]}</span>
         </h1>
       </div>
       {right}
@@ -255,8 +255,9 @@ export function TeamOverview() {
   const live = s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.severity !== 'minor' && t.createdAt <= now && mine(t)).sort(bySeverityThenAge);
   const board = useBoard(user);
   return (
-    <div className="mx-auto flex max-w-[1120px] flex-col gap-6">
-      <Greeting now={now} user={user} right={<CustomiseButton editing={board.editing} onClick={() => board.setEditing(!board.editing)} />} />
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-8">
+      <Greeting now={now} user={user} right={<PeriodSwitch board={board} />} />
+      <Hero s={s} now={now} user={user} frames={frames} board={board} />
       {live.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="Live alerts">
           <p className="t-small-strong text-critical">

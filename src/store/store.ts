@@ -137,7 +137,8 @@ export const useSession = create<Session>((set, get) => ({
   userId: { app: stored('qc.app.user', DEFAULT_USER.app), dash: stored('qc.dash.user', DEFAULT_USER.dash) },
   theme: {
     app: stored('qc.app.theme', systemTheme()) as 'day' | 'night',
-    dash: stored('qc.dash.theme', systemTheme()) as 'day' | 'night',
+    // The dashboard is dark by default (the 6 Dec redesign); the phone follows the system.
+    dash: stored('qc.dash.theme', 'night') as 'day' | 'night',
   },
   setUser(s, id) {
     store(`qc.${s}.user`, id);

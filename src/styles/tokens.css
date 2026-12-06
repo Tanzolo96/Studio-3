@@ -109,3 +109,68 @@
   --z-takeover: 50;
   --z-toast: 60;
 }
+
+/* Dashboard skin (6 Dec 2026, after the reference board): black canvas, borderless charcoal cards,
+   a violet scale for data and lime for "good / now". Scoped to .dash so the phone app keeps its look.
+   Red stays for alerts only: on a mill floor red must mean something is wrong. */
+.dash {
+  --font-sans: 'DM Sans Variable', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
+  --panel-radius: 26px;
+}
+.dash[data-theme='night'] {
+  --surface: #000000;
+  --surface-raised: #19191c;
+  --surface-sunken: #242428;
+  --line: #242428;
+  --line-strong: #46464e;
+  --ink: #f5f5f7;
+  --ink-muted: #9b9ba5;
+  --neutral-state: #74747d;
+  --brand: #7b5cff;
+  --brand-hover: #9277ff;
+  --brand-soft: #231c40;
+  --brand-text: #ab98ff;
+  --on-brand: #ffffff;
+  --ok: #c6f432;
+  --ok-soft: #232b0c;
+  --data: #7b5cff;
+  --data-soft: rgba(123, 92, 255, 0.16);
+  --grid: #2a2a30;
+  --lime: #d4ff3a;
+  --lime-text: #d4ff3a;
+  --on-lime: #0b0b0c;
+  --v1: #241e3a;
+  --v2: #382a6e;
+  --v3: #5536c9;
+  --v4: #7b5cff;
+  --v5: #b9a8ff;
+  --shadow-sheet: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+.dash[data-theme='day'] {
+  --surface: #f1f1f4;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ececf1;
+  --line: #e6e6ec;
+  --line-strong: #a6a6b0;
+  --ink: #0b0b0c;
+  --ink-muted: #6a6a74;
+  --brand: #6a46ff;
+  --brand-hover: #5a35f2;
+  --brand-soft: #efeaff;
+  --brand-text: #5634e6;
+  --on-brand: #ffffff;
+  --ok: #3f7d00;
+  --ok-soft: #eefbd2;
+  --data: #6a46ff;
+  --data-soft: rgba(106, 70, 255, 0.12);
+  --grid: #ececf1;
+  --lime: #c6f432;
+  --lime-text: #3f7d00;
+  --on-lime: #0b0b0c;
+  --v1: #f0ecff;
+  --v2: #d7ccff;
+  --v3: #ab96ff;
+  --v4: #7b5cff;
+  --v5: #4f2fd6;
+}

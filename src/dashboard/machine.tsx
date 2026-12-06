@@ -250,7 +250,7 @@ export function MachineDetail() {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="anim-in flex flex-col overflow-hidden rounded-[12px] border border-line bg-raised" aria-label="Machine">
+        <section className="anim-in flex flex-col overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised" aria-label="Machine">
           <div className="p-5">
             <RingFrameArt state={v.kind} risks={risks} focus={focus} />
           </div>
@@ -402,7 +402,7 @@ export function InsightsHub() {
       </header>
 
       <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_minmax(0,0.9fr)]">
-        <section className="anim-in rounded-[12px] border border-line bg-raised p-3 lg:row-span-2 xl:row-span-1" aria-label="Pick a frame">
+        <section className="anim-in rounded-[var(--panel-radius)] border border-line bg-raised p-3 lg:row-span-2 xl:row-span-1" aria-label="Pick a frame">
           <p className="t-label px-2 pb-2 text-[10px] text-muted">Frames, check these first</p>
           <ul className="flex max-h-[620px] flex-col gap-1 overflow-y-auto pr-1">
             {all.map((x) => (
@@ -424,7 +424,7 @@ export function InsightsHub() {
           </ul>
         </section>
 
-        <section className="anim-in flex min-w-0 flex-col overflow-hidden rounded-[12px] border border-line bg-raised" aria-label="Selected frame">
+        <section className="anim-in flex min-w-0 flex-col overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised" aria-label="Selected frame">
           <div className="flex items-start justify-between gap-3 p-5 pb-0">
             <div>
               <p className="t-label text-[10px] text-muted">

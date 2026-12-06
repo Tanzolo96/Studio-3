@@ -16,14 +16,14 @@ import { ReadingGauge } from '../ui/cards';
 import { CountUp } from '../ui/charts';
 import { CauseStrip, DeadlineCells, DecisionPanel, KgBlocks, stagger } from '../ui/plant';
 import { Greeting, LiveCard } from './home';
-import { CustomiseButton, useBoard, WidgetBoard } from './widgets';
+import { Hero, PeriodSwitch, useBoard, WidgetBoard } from './widgets';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (t: number) => WEEKDAYS[new Date(t + 5.5 * HOUR).getUTCDay()];
 
 function Section({ title, sub, aside, children, className, i = 0 }: { title: string; sub?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; i?: number }) {
   return (
-    <section className={cx('anim-in flex min-w-0 flex-col rounded-[12px] border border-line bg-raised p-5', className)} style={stagger(i)}>
+    <section className={cx('anim-in flex min-w-0 flex-col rounded-[var(--panel-radius)] border border-line bg-raised p-5', className)} style={stagger(i)}>
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="t-label text-muted">{title}</h2>
@@ -58,17 +58,9 @@ export function PlantHome() {
   const board = useBoard(user);
   const live = s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.severity !== 'minor' && t.createdAt <= now).sort((a, b) => a.alertAt - b.alertAt);
   return (
-    <div className="mx-auto flex max-w-[1120px] flex-col gap-6">
-      <Greeting
-        now={now}
-        user={user}
-        right={
-          <span className="flex items-center gap-4">
-            <TextLink to="/dashboard/report">Monthly report</TextLink>
-            <CustomiseButton editing={board.editing} onClick={() => board.setEditing(!board.editing)} />
-          </span>
-        }
-      />
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-8">
+      <Greeting now={now} user={user} right={<PeriodSwitch board={board} />} />
+      <Hero s={s} now={now} user={user} frames={s.frames.map((f) => f.id)} board={board} />
       {live.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="Live alerts">
           <p className="t-small-strong text-critical">
@@ -100,7 +92,7 @@ export function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; n
       type="button"
       onClick={onOpen}
       style={stagger(i)}
-      className="anim-in group flex flex-col gap-4 rounded-[20px] border border-line bg-raised p-5 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
+      className="anim-in group flex flex-col gap-4 rounded-[var(--panel-radius)] border border-line bg-raised p-5 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
     >
       <span className="flex items-start justify-between gap-3">
         <span className={cx('grid size-12 shrink-0 place-items-center rounded-[14px] text-[20px] font-bold tabular-nums', critical ? 'bg-critical-soft text-critical' : 'bg-major-soft text-major')}>{Number(t.frameId.slice(3))}</span>

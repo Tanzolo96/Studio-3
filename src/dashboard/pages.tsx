@@ -30,7 +30,7 @@ export function TicketTable({ s, tickets, now, empty }: { s: MillState; tickets:
   const nav = useNavigate();
   if (!tickets.length) return <Empty title={empty} />;
   return (
-    <div className="overflow-hidden rounded-[14px] border border-line bg-raised shadow-raised">
+    <div className="overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised">
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="t-label text-muted">
@@ -212,7 +212,7 @@ export function TicketDetailPage() {
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
-          <ol className="grid grid-cols-4 overflow-hidden rounded-[14px] border border-line bg-raised shadow-raised md:grid-cols-8" aria-label="Progress" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          <ol className="grid grid-cols-4 overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised md:grid-cols-8" aria-label="Progress" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map((st, i) => (
               <li key={st.label + i} className={cx('min-w-0 border-line p-3', i > 0 && 'border-l', st.at ? '' : 'text-muted')}>
                 <p className="t-small-strong flex items-center gap-1.5">
@@ -226,7 +226,7 @@ export function TicketDetailPage() {
           </ol>
           {(t.fixedAt || t.part) && (
             <Section title="Fix report">
-              <dl className="grid grid-cols-2 gap-4 rounded-[14px] border border-line bg-raised p-4 shadow-raised sm:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-4 rounded-[var(--panel-radius)] border border-line bg-raised p-4 shadow-raised sm:grid-cols-4">
                 <div>
                   <dt className="t-small text-muted">Part of the machine</dt>
                   <dd className="t-body-strong">{t.part ?? 'Not given'}</dd>
@@ -262,12 +262,12 @@ export function TicketDetailPage() {
             </Section>
           )}
           <Section title="Messages">
-            <div className="rounded-[14px] border border-line bg-raised p-4 shadow-raised">
+            <div className="rounded-[var(--panel-radius)] border border-line bg-raised p-4 shadow-raised">
               {msgs.length ? <MessageList items={msgs} /> : <p className="t-small text-muted">No messages yet.</p>}
             </div>
           </Section>
           <Section title="Timeline">
-            <div className="rounded-[14px] border border-line bg-raised shadow-raised p-4">
+            <div className="rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised p-4">
               <Timeline s={s} t={t} now={now} />
             </div>
           </Section>
@@ -275,12 +275,12 @@ export function TicketDetailPage() {
         </div>
         <aside className="flex flex-col gap-4">
           {reading && (
-            <div className="rounded-[14px] border border-line bg-raised shadow-raised p-4">
+            <div className="rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised p-4">
               <ReadingGauge test={reading.test} value={reading.value} min={rule?.min} max={rule?.max ?? reading.max} />
             </div>
           )}
           {t.severity !== 'minor' && (
-            <div className="rounded-[14px] border border-line bg-raised shadow-raised p-4">
+            <div className="rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised p-4">
               <p className="t-small-strong mb-2 text-muted">Response</p>
               <ResponseTimer elapsed={esc.elapsed} limitMins={t.seenMins} state={esc.timer} level={esc.level} frozen={!!t.seenAt || t.status === 'closed'} />
               <p className="t-small mt-3 text-muted">
@@ -289,7 +289,7 @@ export function TicketDetailPage() {
             </div>
           )}
           {t.sisterFrames.length > 0 && (
-            <div className="rounded-[14px] border border-line bg-raised shadow-raised p-4">
+            <div className="rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised p-4">
               <p className="t-small-strong mb-2 text-muted">Other frames on Lot {t.lotId} (ticked by the supervisor)</p>
               <ul className="flex flex-col gap-1.5">
                 {t.sisterFrames.map((f) => {
@@ -340,7 +340,7 @@ export function HeldYarn() {
         </div>
       )}
       <Section title="Decided" className="mt-10">
-        <div className="overflow-hidden rounded-[14px] border border-line bg-raised shadow-raised">
+        <div className="overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised">
           <table className="w-full text-left">
             <thead>
               <tr className="t-label text-muted">
@@ -398,7 +398,7 @@ function HoldCard({ s, h, now, user, compact }: { s: MillState; h: Hold; now: nu
   const lastD = h.decisions.at(-1);
 
   return (
-    <article className="flex flex-col gap-4 rounded-[14px] border border-line bg-raised shadow-raised p-5">
+    <article className="flex flex-col gap-4 rounded-[var(--panel-radius)] border border-line bg-raised shadow-raised p-5">
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="t-small-strong flex items-center gap-2 text-held">
@@ -606,7 +606,7 @@ export function MachinesGrid() {
       </div>
       <p className="t-small mt-4 text-muted">Click a frame for its test history, breakdown watch and where its data comes from.</p>
 
-      <section className="mt-8 rounded-[12px] border border-line bg-raised p-5" aria-label="Where the data comes from">
+      <section className="mt-8 rounded-[var(--panel-radius)] border border-line bg-raised p-5" aria-label="Where the data comes from">
         <h2 className="t-section">Where the data comes from</h2>
         <p className="t-small mt-1 text-muted">Three brands on one floor. Each sends what it can, people fill in the rest, and every frame ends up with the same card.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -654,7 +654,7 @@ function HoldSummary({ now, open, decided }: { now: number; open: Hold[]; decide
   const maxOut = Math.max(1, ...outcomes.map((o) => decided.filter((h) => h.status === o.key).length));
   return (
     <section className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" aria-label="Held yarn summary">
-      <div className="rounded-[12px] border border-line bg-raised p-5">
+      <div className="rounded-[var(--panel-radius)] border border-line bg-raised p-5">
         <p className="t-label text-[10px] text-muted">On hold now</p>
         <p className="mt-2 flex items-baseline gap-2">
           <span className="t-stat">{roundKg(total)}</span>
@@ -684,7 +684,7 @@ function HoldSummary({ now, open, decided }: { now: number; open: Hold[]; decide
           </>
         )}
       </div>
-      <div className="rounded-[12px] border border-line bg-raised p-5">
+      <div className="rounded-[var(--panel-radius)] border border-line bg-raised p-5">
         <p className="t-label text-[10px] text-muted">Decisions so far</p>
         <p className="mt-2 flex items-baseline gap-2">
           <span className="t-stat">{decided.length}</span>
