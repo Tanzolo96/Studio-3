@@ -58,22 +58,20 @@ function useBoardData(s: MillState, now: number, user: User, days = 30) {
     const since30 = today - (days - 1) * DAY;
     const all = s.tickets.filter((t) => t.createdAt <= now && mine(t));
     const month = all.filter((t) => t.createdAt >= since30 && t.severity !== 'minor');
-    const half = (from: number, to: number) => all.filter((t) => t.severity !== 'minor' && t.createdAt >= from && t.createdAt < to);
-    const recent = half(now - (days / 2) * DAY, now + 1);
-    const before = half(now - days * DAY, now - (days / 2) * DAY);
     const prevPeriod = all.filter((t) => t.createdAt >= since30 - days * DAY && t.createdAt < since30);
+    const prevMain = prevPeriod.filter((t) => t.severity !== 'minor');
     const startOf = (ts: Ticket[]) => median(ts.filter((t) => t.workingAt).map((t) => t.workingAt! - t.alertAt));
     const fixOf = (ts: Ticket[]) => median(ts.filter((t) => t.fixedAt && t.workingAt).map((t) => t.fixedAt! - t.workingAt!));
     const starts = month.filter((t) => t.workingAt).map((t) => t.workingAt! - t.alertAt);
     // Fixing time in 6 steps across this period, and the same for the period before (dashed line).
+    // Each point is the typical fix over a rolling window ending there, so a quiet stretch doesn't break the line.
     const steps = (from: number) =>
-      Array.from({ length: 6 }, (_, k) => {
-        const a = from + (k * days * DAY) / 6;
-        const b = from + ((k + 1) * days * DAY) / 6;
-        return median(all.filter((t) => t.fixedAt && t.workingAt && t.createdAt >= a && t.createdAt < b).map((t) => (t.fixedAt! - t.workingAt!) / 60000)) ?? null;
+      Array.from({ length: 8 }, (_, k) => {
+        const b = from + ((k + 1) * days * DAY) / 8;
+        const a = b - (days * DAY) / 3;
+        return median(all.filter((t) => t.severity !== 'minor' && t.fixedAt && t.workingAt && t.createdAt >= a && t.createdAt < b).map((t) => (t.fixedAt! - t.workingAt!) / 60000)) ?? null;
       });
     const weeks = steps(since30);
-    const weeksBefore = steps(since30 - days * DAY);
     // Alerts per frame this period and the one before (the hero barcode).
     const perFrame = new Map<string, number>();
     const perFramePrev = new Map<string, number>();
@@ -113,13 +111,13 @@ function useBoardData(s: MillState, now: number, user: User, days = 30) {
     return {
       month,
       start: startOf(month),
-      startDelta: startOf(recent) !== undefined && startOf(before) !== undefined ? startOf(recent)! - startOf(before)! : undefined,
+      startDelta: startOf(month) !== undefined && startOf(prevMain) !== undefined ? startOf(month)! - startOf(prevMain)! : undefined,
       onTime: starts.filter((x) => x <= 5 * 60000).length,
       starts: starts.length,
       fix: fixOf(month),
-      fixDelta: fixOf(recent) !== undefined && fixOf(before) !== undefined ? fixOf(recent)! - fixOf(before)! : undefined,
+      fixPrev: fixOf(prevMain),
+      fixDelta: fixOf(month) !== undefined && fixOf(prevMain) !== undefined ? fixOf(month)! - fixOf(prevMain)! : undefined,
       weeks,
-      weeksBefore,
       perFrame,
       perFramePrev,
       prevPeriod,
@@ -147,13 +145,13 @@ function useBoardData(s: MillState, now: number, user: User, days = 30) {
 }
 
 // ---------- small pieces ----------
-/** Better or worse than the two weeks before. */
+/** Better or worse than the period before (the same comparison the hero and the charts make). */
 function Delta({ ms, lowerIsBetter = true }: { ms?: number; lowerIsBetter?: boolean }) {
   if (ms === undefined || Math.abs(ms) < 30_000) return null;
   const better = lowerIsBetter ? ms < 0 : ms > 0;
   const mins = Math.abs(ms) / 60000;
   return (
-    <span className={cx('t-small-strong inline-flex items-center gap-1 rounded-full px-2 py-0.5', better ? 'bg-ok-soft text-ok' : 'bg-critical-soft text-critical')} title="Compared with the two weeks before">
+    <span className={cx('t-small-strong inline-flex items-center gap-1 rounded-full px-2 py-0.5', better ? 'bg-ok-soft text-ok' : 'bg-critical-soft text-critical')} title="Compared with the period before">
       {ms < 0 ? '↓' : '↑'} {mins >= 2 ? `${Math.round(mins)} min` : timer(Math.abs(ms))}
     </span>
   );
@@ -179,13 +177,25 @@ export function Donut({ items, size = 120 }: { items: { name: string; value: num
 }
 
 /** Smooth line for this period (lime, filled) against the period before (dashed), with the latest values as pills. */
-function Curve({ now: a, before: b, height }: { now: (number | null)[]; before: (number | null)[]; height: number }) {
+function Curve({ now: a, before: ref }: { now: (number | null)[]; before?: number }) {
   const W = 320;
-  const vals = [...a, ...b].filter((x): x is number => x !== null);
+  const H = 100;
+  // Fill gaps inside the line (a stretch with no fixes) from its neighbours; the ends stay where the data stops.
+  const fill = (xs: (number | null)[]) =>
+    xs.map((v, i) => {
+      if (v !== null) return v;
+      let l = i - 1;
+      while (l >= 0 && xs[l] === null) l--;
+      let r = i + 1;
+      while (r < xs.length && xs[r] === null) r++;
+      if (l < 0 || r >= xs.length) return null;
+      return xs[l]! + ((xs[r]! - xs[l]!) * (i - l)) / (r - l);
+    });
+  const fa = fill(a);
+  const vals = [...fa, ref ?? null].filter((x): x is number => x !== null);
   if (vals.length < 2) return <span className="t-small text-muted">Not enough fixes yet.</span>;
-  const max = Math.max(...vals) * 1.15;
-  const min = Math.min(...vals) * 0.7;
-  const pts = (xs: (number | null)[]) => xs.map((v, i) => (v === null ? null : [(i / (xs.length - 1)) * W, height - 8 - ((v - min) / (max - min || 1)) * (height - 24)] as [number, number])).filter((p): p is [number, number] => !!p);
+  const max = Math.max(...vals) * 1.2;
+  const pts = (xs: (number | null)[]) => xs.map((v, i) => (v === null ? null : ([(i / (xs.length - 1)) * W, H - (v / max) * H] as [number, number]))).filter((p): p is [number, number] => !!p);
   const smooth = (p: [number, number][]) =>
     p.reduce((acc, [x, y], i) => {
       if (!i) return `M${x},${y}`;
@@ -193,27 +203,26 @@ function Curve({ now: a, before: b, height }: { now: (number | null)[]; before: 
       const cx = (px + x) / 2;
       return `${acc} C${cx},${py} ${cx},${y} ${x},${y}`;
     }, '');
-  const pa = pts(a);
-  const pb = pts(b);
-  const lastA = [...a].reverse().find((x) => x !== null);
-  const lastB = [...b].reverse().find((x) => x !== null);
+  const pa = pts(fa);
+  const refY = ref !== undefined ? H - (ref / max) * H : undefined;
+  const end = pa.at(-1);
   return (
-    <span className="relative block">
-      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height }} role="img" aria-label="Fixing time across this period, against the period before">
+    <span className="relative block min-h-[104px] flex-1">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 block h-full w-full overflow-visible" role="img" aria-label="Fixing time across this period, against the typical time in the period before">
         <defs>
           <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--lime)" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="var(--lime)" stopOpacity="0.2" />
             <stop offset="100%" stopColor="var(--lime)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {pb.length > 1 && <path d={smooth(pb)} fill="none" stroke="var(--neutral-state)" strokeWidth="1.5" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />}
-        {pa.length > 1 && <path d={`${smooth(pa)} L${pa.at(-1)![0]},${height} L${pa[0][0]},${height} Z`} fill="url(#curve-fill)" className="anim-fade" />}
+        {[0.5, 1].map((f) => (
+          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        {refY !== undefined && <line x1="0" x2={W} y1={refY} y2={refY} stroke="var(--neutral-state)" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+        {pa.length > 1 && <path d={`${smooth(pa)} L${pa.at(-1)![0]},${H} L${pa[0][0]},${H} Z`} fill="url(#curve-fill)" className="anim-fade" />}
         {pa.length > 1 && <path d={smooth(pa)} fill="none" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={100} strokeDasharray={100} className="anim-draw" />}
       </svg>
-      <span className="absolute top-0 right-0 flex flex-col items-end gap-1">
-        {lastA !== undefined && <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px]"><span className="h-2.5 w-0.5 rounded-full bg-[var(--lime)]" />{Math.round(lastA as number)} min</span>}
-        {lastB !== undefined && <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px] text-muted"><span className="h-2.5 w-0.5 rounded-full bg-[var(--neutral-state)]" />{Math.round(lastB as number)} min</span>}
-      </span>
+      {end && <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--lime)] ring-4 ring-[var(--lime)]/20" style={{ left: `${(end[0] / W) * 100}%`, top: `${(end[1] / H) * 100}%` }} aria-hidden />}
     </span>
   );
 }
@@ -251,7 +260,7 @@ function Card({ icon, title, period, value, delta, caption, children, onOpen, cl
           {caption && <span className={cx(CAPTION, 'mt-2 block')}>{caption}</span>}
         </span>
       )}
-      {children && <span className={cx('flex flex-col', value !== undefined ? BAND : 'mt-5 flex-1')}>{children}</span>}
+      {children && <span className={cx('flex flex-1 flex-col', value !== undefined ? BAND : 'mt-5')}>{children}</span>}
     </>
   );
   const cls = cx('flex h-full w-full min-w-0 flex-col rounded-[var(--panel-radius)] bg-raised p-6 text-left', className);
@@ -350,10 +359,10 @@ const REG: Record<WidgetId, Def> = {
     sizes: [1, 2],
     render: ({ d, open }) => (
       <Card icon={<Tools size={16} />} title="Fixing time" period={PERIOD_WORD[d.days]} value={d.fix !== undefined ? `${Math.round(d.fix / 60000)} min` : '–'} delta={<Delta ms={d.fixDelta} />} caption="Typical time from “I’m fixing” to fixed" onOpen={() => open('fix')}>
-        <Curve now={d.weeks} before={d.weeksBefore} height={104} />
-        <span className="mt-3 flex items-center gap-4 text-[12px] text-muted">
-          <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full bg-[var(--lime)]" />This {PERIOD_UNIT[d.days]}</span>
-          <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-[var(--neutral-state)]" />The one before</span>
+        <Curve now={d.weeks} before={d.fixPrev !== undefined ? d.fixPrev / 60000 : undefined} />
+        <span className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-muted">
+          <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full bg-[var(--lime)]" />This {PERIOD_UNIT[d.days]}<span className="tabular-nums text-ink">{d.fix !== undefined ? `${Math.round(d.fix / 60000)} min` : '–'}</span></span>
+          <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-[var(--neutral-state)]" />The {PERIOD_UNIT[d.days]} before<span className="tabular-nums text-ink">{d.fixPrev !== undefined ? `${Math.round(d.fixPrev / 60000)} min` : '–'}</span></span>
         </span>
       </Card>
     ),
