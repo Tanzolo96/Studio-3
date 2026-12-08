@@ -117,6 +117,10 @@
   --font-sans: 'DM Sans Variable', 'DM Sans', 'Inter', system-ui, sans-serif;
   font-family: var(--font-sans);
   --panel-radius: 26px;
+  /* Severity in charts: red only for critical, the violet scale for the rest. */
+  --chart-critical: var(--critical);
+  --chart-major: var(--v4);
+  --chart-minor: var(--neutral-state);
 }
 .dash[data-theme='night'] {
   --surface: #000000;

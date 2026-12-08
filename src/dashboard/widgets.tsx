@@ -230,8 +230,8 @@ function Curve({ now: a, before: ref }: { now: (number | null)[]; before?: numbe
 // ---------- one card grammar for every widget ----------
 // header (icon, title, period, open) → one number with its change → one caption → the chart, pinned to the
 // bottom in a band of the same height, so charts line up across a row.
-const VALUE = 'text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums';
-const CAPTION = 'text-[13px] leading-5 text-muted';
+export const VALUE = 'text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums';
+export const CAPTION = 'text-[13px] leading-5 text-muted';
 const BAND = 'pt-6';
 
 function Card({ icon, title, period, value, delta, caption, children, onOpen, className }: { icon: ReactNode; title: string; period?: string; value?: ReactNode; delta?: ReactNode; caption?: ReactNode; children?: ReactNode; onOpen?: () => void; className?: string }) {

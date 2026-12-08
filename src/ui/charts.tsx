@@ -210,7 +210,7 @@ export function StackedColumns({
   const iw = Math.max(0, w - padL - padR);
   const ih = height - padT - padB;
   const band = iw / data.length;
-  const bw = Math.min(14, Math.max(4, band - 4));
+  const bw = Math.min(8, Math.max(3, band - 4));
   const y = (v: number) => padT + ih - (v / max) * ih;
   const order: Severity[] = ['minor', 'major', 'critical'];
   return (
@@ -239,7 +239,7 @@ export function StackedColumns({
                   const y1 = y(acc);
                   const hgt = Math.max(1, y0 - y1 - (k > 0 ? 2 : 0));
                   return (
-                    <rect key={s} x={cx0} y={y1} width={bw} height={hgt} fill={SEV_FILL[s]} className="anim-grow-y" style={{ '--i': i } as CSSProperties} />
+                    <rect key={s} x={cx0} y={y1} width={bw} height={hgt} rx={Math.min(3, bw / 2)} fill={SEV_FILL[s]} className="anim-grow-y" style={{ '--i': i } as CSSProperties} />
                   );
                 })}
                 {total === 0 && <rect x={cx0} y={y(0) - 2} width={bw} height={2} rx={1} fill="var(--grid)" />}

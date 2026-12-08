@@ -14,15 +14,15 @@ import { Dial, SegmentMeter, CountUp, Ring, Sparkline, StackedColumns } from '..
 import { PageHead } from './DashShell';
 import { PrintReport } from './printReport';
 import { PlantHome } from './plant';
-import { Donut, PALETTE } from './widgets';
+import { PALETTE, VALUE, CAPTION } from './widgets';
 
 export function Panel({ title, sub, aside, children, className }: { title: string; sub?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('flex min-w-0 flex-col rounded-[var(--panel-radius)] border border-line bg-raised p-5', className)}>
-      <header className="mb-4 flex items-start justify-between gap-3">
+    <section className={cx('flex min-w-0 flex-col rounded-[var(--panel-radius)] border border-line bg-raised p-6 [.dash_&]:border-transparent', className)}>
+      <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="t-label text-muted">{title}</h2>
-          {sub && <p className="t-small mt-1 text-muted">{sub}</p>}
+          <h2 className="text-[15px] leading-6 font-normal text-ink">{title}</h2>
+          {sub && <p className="mt-0.5 text-[13px] leading-5 text-muted">{sub}</p>}
         </div>
         {aside}
       </header>
@@ -458,11 +458,11 @@ export function Report() {
         }
       />
 
-      <section className="anim-in grid grid-cols-2 divide-x divide-y divide-[var(--line)] overflow-hidden rounded-[var(--panel-radius)] border border-line bg-raised lg:grid-cols-4 lg:divide-y-0" aria-label="Month in numbers">
-        <ReportStat label="Critical and major alerts" value={<CountUp value={a.serious.length} />} note={`${a.crit} critical`} />
-        <ReportStat label="Median time to I’m fixing" value={seenNow !== null ? <CountUp value={seenNow * 60} format={(v) => timer(v * 1000)} /> : '–'} note="Limit 5:00" tone={seenNow !== null && seenNow > 5 ? 'bad' : 'good'} />
-        <ReportStat label="Median fixing time" value={a.fixingMedian ? <CountUp value={a.fixingMedian / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'} note={`From ${a.reports} fix report${a.reports === 1 ? '' : 's'}`} />
-        <ReportStat label="Frame with most alerts" value={top ? top.name : '–'} note={top ? `${top.value} alert${top.value === 1 ? '' : 's'} this month` : 'No alerts'} tone={top && top.value >= 3 ? 'bad' : undefined} />
+      <section className="anim-in grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Month in numbers">
+        <ReportStat label="Critical and major alerts" value={<CountUp value={a.serious.length} />} note={`${a.crit} of them critical`} />
+        <ReportStat label="Time to “I’m fixing”" value={seenNow !== null ? <CountUp value={seenNow * 60} format={(v) => timer(v * 1000)} /> : '–'} note={seenNow !== null && seenNow > 5 ? 'Over the 5:00 limit' : 'Within the 5:00 limit'} tone={seenNow !== null && seenNow > 5 ? 'bad' : 'good'} />
+        <ReportStat label="Fixing time" value={a.fixingMedian ? <CountUp value={a.fixingMedian / 60000} format={(v) => `${Math.round(v)} min`} /> : '–'} note={`Typical, from ${a.reports} fix report${a.reports === 1 ? '' : 's'}`} />
+        <ReportStat label="Most alerts" value={top ? top.name : '–'} note={top ? `${top.value} alert${top.value === 1 ? '' : 's'} this month` : 'No alerts'} tone={top && top.value >= 3 ? 'bad' : undefined} />
       </section>
 
       <div className="anim-in" style={{ '--i': 1 } as CSSProperties}>
@@ -496,18 +496,7 @@ function FixTimeline({ s, now }: { s: MillState; now: number }) {
   if (!rows.length) return <p className="t-small text-muted">No alerts were fixed in the last 30 days.</p>;
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        <div className={cx('rounded-[8px] px-3 py-2', onTime === all.length ? 'bg-ok-soft' : 'bg-critical-soft')}>
-          <p className={cx('t-stat !text-[20px] !leading-[24px]', onTime === all.length ? 'text-ok' : 'text-critical')}>
-            {onTime} of {all.length}
-          </p>
-          <p className="t-small text-muted">started fixing within 5 min</p>
-        </div>
-        <div className="rounded-[8px] bg-sunken px-3 py-2">
-          <p className="t-stat !text-[20px] !leading-[24px]">{medFix !== undefined ? `${Math.round(medFix)} min` : '–'}</p>
-          <p className="t-small text-muted">typical fixing time (median)</p>
-        </div>
-      </div>
+      <Lead value={`${onTime} of ${all.length}`} caption={`started fixing within 5 min · typical fix ${medFix !== undefined ? `${Math.round(medFix)} min` : '–'}`} />
       {/* A plain row per alert: how long until someone started (on time or late), then how long the fix took. */}
       <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_64px] gap-x-3 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
         <span>Alert</span>
@@ -545,12 +534,22 @@ function FixTimeline({ s, now }: { s: MillState; now: number }) {
   );
 }
 
+/** The card grammar from the overview: one number, one caption under it. */
+function Lead({ value, caption }: { value: ReactNode; caption: ReactNode }) {
+  return (
+    <div className="mb-6">
+      <p className={VALUE}>{value}</p>
+      <p className={cx(CAPTION, 'mt-2')}>{caption}</p>
+    </div>
+  );
+}
+
 function ReportStat({ label, value, note, tone }: { label: string; value: ReactNode; note: string; tone?: 'good' | 'bad' }) {
   return (
-    <div className="p-5">
-      <p className="t-label text-[10px] text-muted">{label}</p>
-      <p className="t-stat mt-2">{value}</p>
-      <p className={cx('t-small mt-1', tone === 'good' ? 'text-ok' : tone === 'bad' ? 'text-critical' : 'text-muted')}>{note}</p>
+    <div className="rounded-[var(--panel-radius)] bg-raised p-6">
+      <p className="text-[13px] leading-5 text-muted">{label}</p>
+      <p className={cx(VALUE, 'mt-4')}>{value}</p>
+      <p className={cx(CAPTION, 'mt-2', tone === 'good' ? '!text-[var(--lime-text)]' : tone === 'bad' ? '!text-critical' : '')}>{note}</p>
     </div>
   );
 }
@@ -589,46 +588,36 @@ export function DayCalendar({ s, now, causes }: { s: MillState; now: number; cau
   const crit = daily.reduce((n, d) => n + d.critical, 0);
   const busiest = daily.reduce((m, d) => (d.critical + d.major + d.minor > m.critical + m.major + m.minor ? d : m), daily[0]);
   const quiet = daily.filter((d) => d.critical + d.major + d.minor === 0).length;
+  const causeTotal = causes?.reduce((n, c) => n + c.value, 0) ?? 0;
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <CalendarPanel s={s} now={now} onOpen={(id) => nav(`/dashboard/tickets/${id}`)} />
       <div className="flex min-w-0 flex-col gap-4">
       <Panel title="Alerts per day" sub="Last 30 days, by severity">
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          <div className="rounded-[10px] bg-sunken px-3 py-2">
-            <p className="t-section tabular-nums">{total}</p>
-            <p className="t-small text-muted">alerts · {crit} critical</p>
-          </div>
-          <div className="rounded-[10px] bg-sunken px-3 py-2">
-            <p className="t-section tabular-nums">{busiest ? dayMonth(busiest.day) : '–'}</p>
-            <p className="t-small text-muted">busiest day</p>
-          </div>
-          <div className="rounded-[10px] bg-ok-soft px-3 py-2">
-            <p className="t-section tabular-nums text-ok">{quiet}</p>
-            <p className="t-small text-ok">days with no alert</p>
-          </div>
-        </div>
+        <Lead value={total} caption={`alerts · ${crit} critical · busiest ${busiest ? dayMonth(busiest.day) : '–'} · ${quiet} days with none`} />
         <StackedColumns data={daily} dayLabel={dayMonth} height={150} label="Alerts per day for the last 30 days, by severity" />
+        <span className="mt-3 flex items-center gap-4 text-[12px] text-muted">
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--chart-critical)]" />Critical</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--chart-major)]" />Major</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--chart-minor)]" />Minor</span>
+        </span>
       </Panel>
       {causes && (
         <Panel title="Top causes" sub="What the fix reports blamed">
           {causes.length ? (
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                <Donut items={causes} size={124} />
-                <span className="absolute inset-0 grid place-items-center text-center">
-                  <span>
-                    <span className="t-section block tabular-nums">{causes.reduce((n, c) => n + c.value, 0)}</span>
-                    <span className="t-small text-muted">fixes</span>
-                  </span>
-                </span>
-              </div>
-              <ul className="grid flex-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            <div>
+              <Lead value={causes[0].name} caption={`${causes[0].value} of ${causeTotal} fixes · the top cause`} />
+              <span className="flex h-2 gap-1 overflow-hidden rounded-full" role="img" aria-label={causes.map((c) => `${c.name} ${c.value}`).join(', ')}>
                 {causes.map((c, i) => (
-                  <li key={c.name} className="t-small flex items-center gap-2">
-                    <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: PALETTE[i % PALETTE.length] }} />
-                    <span className="truncate">{c.name}</span>
-                    <span className="ml-auto tabular-nums text-muted">{c.value}</span>
+                  <span key={c.name} className="anim-grow-x h-full rounded-full" style={{ width: `${(c.value / causeTotal) * 100}%`, background: PALETTE[i % PALETTE.length] }} />
+                ))}
+              </span>
+              <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-3">
+                {causes.map((c, i) => (
+                  <li key={c.name} className="flex items-center gap-2 text-[13px]">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
+                    <span className="truncate text-muted">{c.name}</span>
+                    <span className="ml-auto tabular-nums">{c.value}</span>
                   </li>
                 ))}
               </ul>
@@ -681,7 +670,7 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
   return (
     <Panel
       title={`${MONTH_NAMES[view.m]} ${view.y}`}
-      sub="Alerts per day · click a day to see them"
+      sub="Click a day to see its alerts"
       aside={
         <div className="flex gap-1">
           <button type="button" aria-label="Previous month" onClick={() => step(-1)} className={btn}>
@@ -693,20 +682,7 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
         </div>
       }
     >
-      <div className="mb-3 grid grid-cols-3 gap-1.5">
-        <div className="rounded-[8px] bg-critical-soft px-2.5 py-1.5">
-          <p className="t-stat !text-[20px] !leading-[24px] text-critical">{count('critical')}</p>
-          <p className="t-small text-critical">Days with 3+</p>
-        </div>
-        <div className="rounded-[8px] bg-major-soft px-2.5 py-1.5">
-          <p className="t-stat !text-[20px] !leading-[24px] text-major">{count('major')}</p>
-          <p className="t-small text-major">Days with 2</p>
-        </div>
-        <div className="rounded-[8px] bg-ok-soft px-2.5 py-1.5">
-          <p className="t-stat !text-[20px] !leading-[24px] text-ok">{count('one')}</p>
-          <p className="t-small text-ok">Days with 1</p>
-        </div>
-      </div>
+      <Lead value={count('critical')} caption={`day${count('critical') === 1 ? '' : 's'} with 3 or more alerts · ${count('major')} with 2 · ${count('one')} with 1`} />
       <div className="grid grid-cols-7 gap-1 text-center">
         {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
           <span key={d} className="t-small pb-1 text-neutral">
@@ -734,11 +710,11 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
                 'anim-pop t-small relative mx-auto flex h-9 w-full max-w-10 flex-col items-center justify-center gap-0.5 rounded-[9px] text-[12px] font-medium transition-transform hover:scale-105',
                 isPicked && 'outline outline-2 outline-offset-1 outline-[var(--ink)]',
                 kind === 'critical'
-                    ? 'bg-critical-soft text-critical'
+                    ? 'bg-[var(--chart-critical)] text-white'
                     : kind === 'major'
-                      ? 'bg-major-soft text-major'
+                      ? 'bg-[var(--v4)] text-white'
                       : kind === 'one'
-                        ? 'bg-ok-soft text-ok'
+                        ? 'bg-[var(--v2)] text-ink'
                         : kind === 'future'
                           ? 'text-neutral'
                           : 'text-muted',
@@ -746,19 +722,14 @@ function CalendarPanel({ s, now, onOpen, pickedKey, onPick }: { s: MillState; no
               )}
             >
               <span className="leading-none">{d}</span>
-              <span className="flex h-1.5 gap-0.5" aria-hidden>
-                {Array.from({ length: Math.min(3, list.length) }, (_, j) => (
-                  <span key={j} className={cx('size-1.5 rounded-full', kind === 'critical' ? 'bg-critical' : kind === 'major' ? 'bg-major-fill' : 'bg-ok')} />
-                ))}
-              </span>
             </button>
           );
         })}
       </div>
-      <ul className="t-small mt-3 flex flex-wrap gap-x-4 gap-y-1 text-muted" aria-label="Legend">
-        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-ok" />1 alert</li>
-        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-major-fill" />2 alerts</li>
-        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-critical" />3 or more</li>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted" aria-label="Legend">
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--v2)]" />1 alert</li>
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--v4)]" />2 alerts</li>
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[var(--chart-critical)]" />3 or more</li>
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] outline outline-2 outline-[var(--ink)]" />Picked day</li>
       </ul>
       {!onPick && (<div className="mt-4 border-t border-line pt-3">
