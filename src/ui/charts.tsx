@@ -257,9 +257,9 @@ export function StackedColumns({
         <Tip x={padL + hover * band + band / 2} y={y(data[hover].critical + data[hover].major + data[hover].minor)} w={w}>
           <p className="t-small-strong">{dayLabel(data[hover].day)}</p>
           {(['critical', 'major', 'minor'] as Severity[]).map((s) => (
-            <p key={s} className="t-small flex items-center gap-1.5">
-              <SeverityShape level={s} size={9} />
-              {SEV_WORD[s]} <span className="t-data ml-auto pl-3">{data[hover][s]}</span>
+            <p key={s} className={cx('t-small flex items-center gap-2', !data[hover][s] && 'text-muted')}>
+              <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: SEV_FILL[s] }} />
+              {SEV_WORD[s]} <span className="ml-auto pl-4 tabular-nums">{data[hover][s]}</span>
             </p>
           ))}
         </Tip>
