@@ -1020,7 +1020,7 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
             <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-[var(--line-strong)]" />Average {avg.toFixed(1)}</span>
           </span>
         </div>
-        <div className="mt-5 grid min-w-0 flex-1 gap-4 md:grid-cols-2">
+        <div className="mt-6 grid min-w-0 flex-1 gap-8 md:grid-cols-2">
           {groups.map((g, gi) => {
             const n = sum(g, d.perFrame);
             const before = sum(g, d.perFramePrev);
@@ -1030,10 +1030,10 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
             const open = g.filter((f) => liveOn.has(f)).length;
             const name = who(g);
             return (
-              <div key={gi} className="flex min-w-0 flex-col rounded-[calc(var(--panel-radius)-8px)] bg-sunken p-5">
+              <div key={gi} className={cx('flex min-w-0 flex-col', gi > 0 && 'md:border-l md:border-line md:pl-8')}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-[12px] font-medium" aria-hidden>{name[0]}</span>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[12px] font-medium" aria-hidden>{name[0]}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-medium">{name}</span>
                       <span className="block text-[12px] text-muted">Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))}</span>
@@ -1053,12 +1053,12 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
                   {mostN >= 2 && (
-                    <button type="button" onClick={() => nav(`/dashboard/tickets?frame=${most[0]}&tab=all`)} className="flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 hover:text-ink">
+                    <button type="button" onClick={() => nav(`/dashboard/tickets?frame=${most[0]}&tab=all`)} className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 hover:text-ink">
                       <span className="size-2 rounded-full bg-[var(--lime)]" />
                       Most: <span className="font-medium">{most.length === 1 ? frameWord(most[0]) : `Frames ${most.map((f) => Number(f.slice(3))).join(', ')}`}</span> · {mostN}{most.length > 1 ? ' each' : ''}
                     </button>
                   )}
-                  <span className={cx('flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1', open ? 'text-critical' : 'text-muted')}>
+                  <span className={cx('flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1', open ? 'text-critical' : 'text-muted')}>
                     <span className={cx('size-2 rounded-full', open ? 'bg-critical' : 'bg-[var(--line-strong)]')} />
                     {open ? `${open} open now` : 'Nothing open'}
                   </span>
