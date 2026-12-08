@@ -1,3 +1,18 @@
+// A browser keeps its own settings (theme, widget layout, demo data), so after a redesign an old visit can
+// make the same link look different on a teammate's laptop. When the design version changes, clear the saved
+// look and the old demo log once, so everyone opens on the same default. Bump this after a visible redesign.
+const UI_VERSION = '2026-12-08';
+try {
+  if (localStorage.getItem('qc.ui') !== UI_VERSION) {
+    for (const k of Object.keys(localStorage)) {
+      if (k === 'qc.dash.theme' || k === 'qc.dash.user' || k.startsWith('qc.board.') || k === 'qc-alert.log.v1') localStorage.removeItem(k);
+    }
+    localStorage.setItem('qc.ui', UI_VERSION);
+  }
+} catch {
+  /* storage blocked: nothing saved to clear */
+}
+
 // Jury links carry who this device is and which room it joins, before the hash:
 //   .../Studio-3/?room=jury-4821&as=ramesh#app        a phone, signed in as Ramesh
 //   .../Studio-3/?room=jury-4821&dash=priya#dashboard  the laptop, as Priya
@@ -20,4 +35,5 @@ try {
 } catch {
   /* storage blocked: the page still works on its own */
 }
+
 export {};
