@@ -92,10 +92,16 @@ export function AlertCard({ s, t, now, i, onOpen }: { s: MillState; t: Ticket; n
       type="button"
       onClick={onOpen}
       style={stagger(i)}
-      className="anim-in group flex flex-col gap-4 rounded-[var(--panel-radius)] border border-line bg-raised p-5 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
+      className="anim-in group flex flex-col gap-4 rounded-[var(--panel-radius)] border border-line bg-raised p-6 text-left [.dash_&]:border-transparent transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-sheet"
     >
       <span className="flex items-start justify-between gap-3">
-        <span className={cx('grid size-12 shrink-0 place-items-center rounded-[14px] text-[20px] font-bold tabular-nums', critical ? 'bg-critical-soft text-critical' : 'bg-major-soft text-major')}>{Number(t.frameId.slice(3))}</span>
+        <span className="flex flex-col">
+          <span className="flex items-center gap-1.5 text-[12px] text-muted">
+            <span className={cx('size-1.5 rounded-full', critical ? 'bg-critical' : 'bg-[var(--v4,var(--major-fill))]')} aria-hidden />
+            Frame · {critical ? 'critical' : 'major'}
+          </span>
+          <span className="mt-1 text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums text-ink">{Number(t.frameId.slice(3))}</span>
+        </span>
         <span className="flex items-center gap-2">
           <span className={cx('t-small-strong rounded-full px-3 py-1', t.status === 'closed' ? 'bg-ok-soft text-ok' : 'bg-critical-soft text-critical')}>{t.status === 'closed' ? 'Closed' : 'Open'}</span>
           <ArrowRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-label="Read what happened" />
