@@ -641,11 +641,12 @@ const REG: Record<WidgetId, Def> = {
 };
 
 const DEFAULTS: Record<string, Slot[]> = {
+  // What to act on comes first (worth a look), then how the team is doing, then the longer view.
   qc: [
+    { id: 'hints', size: 3 },
     { id: 'fix', size: 1 },
     { id: 'heat', size: 1 },
     { id: 'activity', size: 1 },
-    { id: 'hints', size: 3 },
     { id: 'causes', size: 1 },
     { id: 'yarn', size: 1 },
     { id: 'calendar', size: 1 },
@@ -955,19 +956,22 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
   const counts = frames.map((f) => d.perFrame.get(f) ?? 0);
   const peak = Math.max(3, ...counts);
   const avg = counts.reduce((a, b) => a + b, 0) / Math.max(1, frames.length);
-  const top = Math.max(...counts);
   const liveOn = new Set(s.tickets.filter((t) => t.status !== 'closed' && t.status !== 'fixed' && t.createdAt <= now).map((t) => t.frameId));
   const who = (g: string[]) => s.users.find((u) => u.role === 'supervisor' && u.shift === 'A' && u.frames && covers(u, g[0]))?.name.split(' ')[0] ?? 'Supervisor';
   const sum = (g: string[], map: Map<string, number>) => g.reduce((n, f) => n + (map.get(f) ?? 0), 0);
-  const EYEBROW = 'text-[13px] text-muted';
-  const H = 144; // chart band height, px
+  const H = 132; // chart band height, px
+  const PANEL = 'flex min-w-0 flex-col rounded-[var(--panel-radius)] bg-raised p-6';
+  const share = d.starts ? d.onTime / d.starts : 0;
   return (
-    <section className="anim-in grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]" aria-label="At a glance">
-      {/* block 1: how fast alerts are picked up */}
-      <div className="flex flex-col">
-        <p className={EYEBROW}>Time to “I’m fixing”</p>
-        <p className="mt-3 flex items-baseline gap-3">
-          <span className={cx('text-[64px] leading-none font-medium tracking-[-0.04em] tabular-nums', bad && 'text-critical')}>
+    <section className="anim-in grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2.2fr)]" aria-label="At a glance">
+      {/* block 1: how fast alerts are picked up — the one number this page is about */}
+      <div className={PANEL}>
+        <p className="flex items-center gap-2 text-[15px]">
+          <Time size={16} className="text-muted" />
+          Time to “I’m fixing”
+        </p>
+        <p className="mt-6 flex items-baseline gap-3">
+          <span className={cx('text-[72px] leading-none font-medium tracking-[-0.04em] tabular-nums', bad && 'text-critical')}>
             {mm !== undefined ? (
               <>
                 {mm}
@@ -979,10 +983,16 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
           </span>
           <Delta ms={d.startDelta} />
         </p>
-        <p className="mt-3 text-[14px] text-muted">
-          <span className="text-ink">{d.onTime} of {d.starts}</span> picked up within the 5 min target
-        </p>
-        <div className="mt-auto flex items-center gap-2 pt-8">
+        <p className="mt-2 text-[13px] text-muted">Typical time from alert to someone starting the fix</p>
+        <div className="mt-6">
+          <div className="h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`${d.onTime} of ${d.starts} picked up within 5 minutes`}>
+            <span className="anim-grow-x block h-full rounded-full bg-[var(--lime)]" style={{ width: `${share * 100}%` }} />
+          </div>
+          <p className="mt-2 text-[13px] text-muted">
+            <span className="font-medium text-ink">{d.onTime} of {d.starts}</span> within the 5 min target
+          </p>
+        </div>
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-8">
           <button type="button" onClick={() => nav('/dashboard/tickets')} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-surface">
             Alerts <ArrowUpRight size={16} />
           </button>
@@ -996,42 +1006,70 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
       </div>
 
       {/* block 2: where the alerts were, frame by frame */}
-      <div className="flex min-w-0 flex-col">
-        <div className="flex items-baseline justify-between gap-4">
-          <p className={EYEBROW}>Alerts per frame · {PERIOD_WORD[d.days]}</p>
+      <div className={PANEL}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="flex items-center gap-2 text-[15px]">
+            <ChartColumn size={16} className="text-muted" />
+            Alerts per frame
+            <span className="rounded-full bg-sunken px-2.5 py-1 text-[12px] text-muted">{PERIOD_WORD[d.days]}</span>
+          </p>
           <span className="flex items-center gap-4 text-[12px] text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-[var(--v4)]" />Alerts</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-[var(--lime)]" />Most</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-critical" />Open now</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--v4)]" />Alerts</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--lime)]" />Most</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-critical" />Open now</span>
+            <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-[var(--line-strong)]" />Average {avg.toFixed(1)}</span>
           </span>
         </div>
-        <div className="mt-3 flex min-w-0 gap-8">
+        <div className="mt-6 grid min-w-0 flex-1 gap-8 md:grid-cols-2">
           {groups.map((g, gi) => {
             const n = sum(g, d.perFrame);
             const before = sum(g, d.perFramePrev);
             const change = before >= 3 ? Math.round(((n - before) / before) * 100) : undefined;
+            const mostN = Math.max(...g.map((f) => d.perFrame.get(f) ?? 0));
+            const most = g.filter((f) => (d.perFrame.get(f) ?? 0) === mostN);
+            const open = g.filter((f) => liveOn.has(f)).length;
+            const name = who(g);
             return (
-              <div key={gi} className={cx('flex min-w-0 flex-1 flex-col', gi > 0 && 'border-l border-line pl-8')}>
-                <p className="flex items-baseline gap-2">
-                  <span className="text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums">{n}</span>
-                  <span className="text-[14px] text-muted">alerts</span>
-                  {change !== undefined && <span className={cx('text-[13px] font-medium', change <= 0 ? 'text-[var(--lime-text)]' : 'text-critical')}>{change > 0 ? '+' : ''}{change}%</span>}
-                </p>
-                <p className="mt-2 text-[13px] text-muted">
-                  Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))} · {who(g)}
-                </p>
-                <div className="relative mt-5" style={{ height: H }}>
-                  <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--line-strong)]" style={{ bottom: (avg / peak) * (H - 24) + 18 }} aria-hidden />
-                  {gi === groups.length - 1 && (
-                    <span className="absolute right-0 z-[1] translate-y-1/2 rounded-full bg-sunken px-2.5 py-0.5 text-[11px] text-muted" style={{ bottom: (avg / peak) * (H - 24) + 18 }}>
-                      Average {avg.toFixed(1)}
+              <div key={gi} className={cx('flex min-w-0 flex-col', gi > 0 && 'md:border-l md:border-line md:pl-8')}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[12px] font-medium" aria-hidden>{name[0]}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px] font-medium">{name}</span>
+                      <span className="block text-[12px] text-muted">Frames {Number(g[0].slice(3))}–{Number(g.at(-1)!.slice(3))}</span>
                     </span>
+                  </span>
+                  <span className="text-right">
+                    <span className="flex items-baseline justify-end gap-1.5">
+                      <span className="text-[34px] leading-none font-medium tracking-[-0.03em] tabular-nums">{n}</span>
+                      <span className="text-[13px] text-muted">alerts</span>
+                    </span>
+                    {change !== undefined && (
+                      <span className={cx('mt-1 block text-[12px] font-medium', change === 0 ? 'text-muted' : change < 0 ? 'text-[var(--lime-text)]' : 'text-critical')}>
+                        {change === 0 ? 'Same as before' : `${change > 0 ? '↑' : '↓'} ${Math.abs(change)}% vs before`}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
+                  {mostN >= 2 && (
+                    <button type="button" onClick={() => nav(`/dashboard/tickets?frame=${most[0]}&tab=all`)} className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 hover:text-ink">
+                      <span className="size-2 rounded-full bg-[var(--lime)]" />
+                      Most: <span className="font-medium">{most.length === 1 ? frameWord(most[0]) : `Frames ${most.map((f) => Number(f.slice(3))).join(', ')}`}</span> · {mostN}{most.length > 1 ? ' each' : ''}
+                    </button>
                   )}
+                  <span className={cx('flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1', open ? 'text-critical' : 'text-muted')}>
+                    <span className={cx('size-2 rounded-full', open ? 'bg-critical' : 'bg-[var(--line-strong)]')} />
+                    {open ? `${open} open now` : 'Nothing open'}
+                  </span>
+                </div>
+                <div className="relative mt-auto pt-6" style={{ height: H + 24 }}>
+                  <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[var(--line-strong)]" style={{ bottom: (avg / peak) * (H - 40) + 20 }} aria-hidden />
                   <div className="absolute inset-0 flex items-end justify-between">
                     {g.map((f, i) => {
                       const c = d.perFrame.get(f) ?? 0;
                       const live = liveOn.has(f);
-                      const hot = c === top && c >= 2;
+                      const hot = c === mostN && c >= 2;
                       return (
                         <button
                           key={f}
@@ -1039,13 +1077,14 @@ export function Hero({ s, now, user, frames, board }: { s: MillState; now: numbe
                           onClick={() => nav(`/dashboard/tickets?frame=${f}&tab=all`)}
                           title={`${frameWord(f)}: ${c} alert${c === 1 ? '' : 's'} ${PERIOD_WORD[d.days]}${live ? ' · open now' : ''}`}
                           aria-label={`${frameWord(f)}, ${c} alerts`}
-                          className="group flex h-full w-5 flex-col items-center justify-end gap-1.5"
+                          className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
                         >
+                          {c > 0 && <span className={cx('text-[11px] leading-3 tabular-nums', hot || live ? 'font-medium text-ink' : 'text-muted')}>{c}</span>}
                           <span
-                            className={cx('anim-grow-y w-2 rounded-full transition-opacity group-hover:opacity-70', live && 'pulse-critical')}
-                            style={{ height: c ? (c / peak) * (H - 24) : 6, background: live ? 'var(--critical)' : hot ? 'var(--lime)' : c ? 'var(--v4)' : 'var(--v1)', ...stagger(i + gi * 12) }}
+                            className={cx('anim-grow-y w-3 max-w-[60%] rounded-full transition-opacity group-hover:opacity-70', live && 'pulse-critical')}
+                            style={{ height: c ? (c / peak) * (H - 40) : 4, background: live ? 'var(--critical)' : hot ? 'var(--lime)' : c ? 'var(--v4)' : 'var(--v1)', ...stagger(i + gi * 12) }}
                           />
-                          <span className="text-[10px] leading-3 text-muted tabular-nums">{Number(f.slice(3))}</span>
+                          <span className={cx('text-[10px] leading-3 tabular-nums', hot ? 'font-medium text-ink' : 'text-muted')}>{Number(f.slice(3))}</span>
                         </button>
                       );
                     })}
