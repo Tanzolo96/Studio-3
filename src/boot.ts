@@ -1,11 +1,11 @@
 // A browser keeps its own settings (theme, widget layout, demo data), so after a redesign an old visit can
 // make the same link look different on a teammate's laptop. When the design version changes, clear the saved
 // look and the old demo log once, so everyone opens on the same default. Bump this after a visible redesign.
-const UI_VERSION = '2026-12-08b';
+const UI_VERSION = '2026-12-09';
 try {
   if (localStorage.getItem('qc.ui') !== UI_VERSION) {
     for (const k of Object.keys(localStorage)) {
-      if (k === 'qc.dash.theme' || k === 'qc.dash.user' || k.startsWith('qc.board.') || k === 'qc-alert.log.v1') localStorage.removeItem(k);
+      if (k === 'qc.dash.theme' || k === 'qc.app.theme' || k === 'qc.dash.user' || k.startsWith('qc.board.') || k === 'qc-alert.log.v1') localStorage.removeItem(k);
     }
     localStorage.setItem('qc.ui', UI_VERSION);
   }

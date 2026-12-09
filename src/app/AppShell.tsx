@@ -80,43 +80,47 @@ function AppShellInner() {
     user.role === 'tester' ? pendingRequests(s).length : user.role === 'fitter' ? fitterJobs(s, user.id).length : myTickets(s, user, now).filter((t) => t.status !== 'fixed').length;
 
   return (
-    <div data-theme={theme} className="grid min-h-dvh place-items-center bg-surface text-ink sm:bg-[var(--surface-sunken)] sm:py-6">
-      <div className="phone relative flex h-dvh w-full flex-col overflow-hidden bg-surface sm:h-[min(860px,calc(100dvh-48px))] sm:w-[420px] sm:rounded-[24px] sm:border sm:border-line sm:shadow-sheet">
-        <div className="flex h-9 shrink-0 items-center justify-between px-5 pt-1 text-[13px] font-semibold tabular-nums">
-          <span className="flex items-center gap-2">
-            <span className="font-mono">{hhmm(now)}</span>
-            {live.room && <span aria-label={live.state === 'live' ? 'Live' : 'Not connected'} title={live.state === 'live' ? `Live · ${live.room}` : 'Not connected'} className={cx('size-2 rounded-full', live.state === 'live' ? 'bg-ok' : 'bg-critical')} />}
+    <div data-theme={theme} className="dash grid min-h-dvh place-items-center bg-surface text-ink sm:bg-[var(--surface-sunken)] sm:py-6">
+      <div className="phone relative flex h-dvh w-full flex-col overflow-hidden bg-surface sm:h-[min(860px,calc(100dvh-48px))] sm:w-[420px] sm:rounded-[40px] sm:border sm:border-line sm:shadow-sheet">
+        <div className="flex h-12 shrink-0 items-center justify-between px-4 pt-2 text-[13px] tabular-nums">
+          <span className="flex h-9 items-center gap-2 rounded-full bg-raised px-3 font-medium">
+            <span
+              aria-label={live.room ? (live.state === 'live' ? 'Live' : 'Not connected') : undefined}
+              title={live.room ? (live.state === 'live' ? `Live · ${live.room}` : 'Not connected') : undefined}
+              className={cx('size-1.5 rounded-full', live.room && live.state !== 'live' ? 'bg-critical' : 'bg-[var(--lime)]')}
+            />
+            {hhmm(now)}
           </span>
           <span className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')}
             aria-label={lang === 'hi' ? 'Switch to English' : 'हिंदी में देखें'}
-            className="t-small-strong h-9 rounded-full border border-line-strong px-3"
+            className="h-9 rounded-full bg-raised px-3 text-[13px] font-medium"
           >
             {lang === 'hi' ? 'English' : 'हिंदी'}
           </button>
-          <button type="button" onClick={() => setPerson(true)} className="t-small-strong -mr-2 flex h-9 items-center gap-2 rounded-full px-2 hover:bg-sunken" aria-label={`Signed in as ${user.name}. Switch person or theme`}>
+          <button type="button" onClick={() => setPerson(true)} className="flex h-9 items-center gap-2 rounded-full bg-raised pr-1 pl-3 text-[13px] font-medium" aria-label={`Signed in as ${user.name}. Switch person or theme`}>
             <span className="text-muted">
               {user.shift === 'G' ? 'Day' : `${user.shift} shift`}
               {user.shift !== 'G' && user.shift !== shiftAt(now) ? ' (off)' : ''}
             </span>
-            <span className="grid size-7 place-items-center rounded-full bg-ink text-[11px] font-semibold text-surface">{user.name.split(' ').map((p) => p[0]).join('')}</span>
+            <span className="grid size-7 place-items-center rounded-full bg-[var(--v4,var(--brand))] text-[11px] font-semibold text-white">{user.name.split(' ').map((p) => p[0]).join('')}</span>
           </button>
           </span>
         </div>
         {ready && !sound && (
-          <button type="button" onClick={() => unlock()} className="t-small-strong mx-4 mb-1 rounded-[10px] bg-brand-soft px-3 py-2 text-left text-ink">
+          <button type="button" onClick={() => unlock()} className="mx-4 mb-1 rounded-full bg-[var(--lime)] px-4 py-2 text-left text-[13px] font-medium text-[var(--on-lime)]">
             {tr('Tap anywhere to turn on alert sound')}
           </button>
         )}
         <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <Outlet />
         </main>
-        <nav aria-label="App" className={cx('grid h-16 shrink-0 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)]', canRaise ? 'grid-cols-3' : 'grid-cols-2')}>
-          <Tab to="/app" end icon={<Notification size={20} />} label={tr('Alerts')} badge={count} />
-          {canRaise && <Tab to="/app/raise" icon={<Add size={20} />} label={tr('Raise ticket')} />}
-          <Tab to="/app/previous" icon={<RecentlyViewed size={20} />} label={tr('History')} />
+        <nav aria-label="App" className={cx('mx-4 mt-2 mb-[max(12px,env(safe-area-inset-bottom))] grid h-14 shrink-0 gap-1 rounded-full bg-raised p-1.5', canRaise ? 'grid-cols-3' : 'grid-cols-2')}>
+          <Tab to="/app" end icon={<Notification size={18} />} label={tr('Alerts')} badge={count} />
+          {canRaise && <Tab to="/app/raise" icon={<Add size={18} />} label={tr('Raise ticket')} />}
+          <Tab to="/app/previous" icon={<RecentlyViewed size={18} />} label={tr('History')} />
         </nav>
         {ready && <TakeoverLayer s={s} user={user} now={now} />}
         {person && <PersonSheet onClose={() => setPerson(false)} />}
@@ -145,13 +149,13 @@ function Tab({ to, icon, label, badge, end }: { to: string; icon: React.ReactNod
       to={to}
       end={end}
       className={({ isActive }) =>
-        cx('relative flex flex-col items-center justify-center gap-1 text-[13px] leading-4', isActive ? 'font-semibold text-brand-text' : 'text-muted hover:text-ink')
+        cx('relative flex items-center justify-center gap-1.5 rounded-full text-[13px] leading-4 transition-colors', isActive ? 'bg-ink font-medium text-surface' : 'text-muted hover:text-ink')
       }
     >
       <span className="relative">
         {icon}
         {!!badge && (
-          <span className="t-data absolute -top-1.5 left-3.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-critical px-1 text-[11px] leading-none text-on-critical">
+          <span className="absolute -top-1.5 left-3 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-critical px-1 text-[11px] leading-none font-semibold text-on-critical tabular-nums">
             {badge}
           </span>
         )}

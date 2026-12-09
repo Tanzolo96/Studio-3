@@ -107,16 +107,6 @@ interface Session {
   setTheme: (s: Surface, t: 'day' | 'night') => void;
 }
 
-function systemTheme(): 'day' | 'night' {
-  try {
-    const host = document.documentElement.dataset.theme;
-    if (host === 'dark') return 'night';
-    if (host === 'light') return 'day';
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
-  } catch {
-    return 'day';
-  }
-}
 
 const stored = (k: string, fallback: string) => {
   try {
@@ -136,7 +126,7 @@ const store = (k: string, v: string) => {
 export const useSession = create<Session>((set, get) => ({
   userId: { app: stored('qc.app.user', DEFAULT_USER.app), dash: stored('qc.dash.user', DEFAULT_USER.dash) },
   theme: {
-    app: stored('qc.app.theme', systemTheme()) as 'day' | 'night',
+    app: stored('qc.app.theme', 'night') as 'day' | 'night',
     // The dashboard is dark by default (the 6 Dec redesign); the phone follows the system.
     dash: stored('qc.dash.theme', 'night') as 'day' | 'night',
   },

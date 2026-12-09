@@ -19,7 +19,7 @@ function Page({ title, sub, back, children }: { title: string; sub?: string; bac
   return (
     <div className="px-4 pt-4 pb-8">
       {back && (
-        <Link to={back} className="t-small-strong -ml-2 mb-2 inline-flex h-12 items-center gap-1 rounded-[10px] px-2 text-brand-text hover:bg-brand-soft">
+        <Link to={back} className="t-small-strong -ml-2 mb-2 inline-flex h-12 items-center gap-1 rounded-[16px] px-2 text-brand-text hover:bg-brand-soft">
           <ArrowLeft size={20} /> {tr('Back')}
         </Link>
       )}
@@ -60,7 +60,7 @@ function OperatorHome({ user }: { user: User }) {
       ) : (
         <p className="t-small text-muted">If a lab test fails on one of your frames it shows here, so you know before anyone asks.</p>
       )}
-      <p className="t-small mt-6 rounded-[10px] bg-sunken px-3 py-2.5 text-ink">
+      <p className="t-small mt-6 rounded-[16px] bg-sunken px-3 py-2.5 text-ink">
         {sup ? `${sup.name} (supervisor) owns these alerts and gets them with sound.` : 'Your supervisor owns these alerts.'} Saw something wrong before the next test? Use Raise ticket.
       </p>
     </Page>
@@ -89,7 +89,7 @@ function MyTicketsList({ user }: { user: User }) {
   return (
     <Page title={tr('Active issues')} sub={sub}>
       {notices.map((h) => (
-        <section key={h.id} className="mb-3 rounded-[16px] border border-ink bg-raised p-4 shadow-raised" aria-label="Yarn decision">
+        <section key={h.id} className="mb-3 rounded-[22px] border border-ink bg-raised p-4 shadow-raised" aria-label="Yarn decision">
           <p className="t-small-strong text-muted">
             Yarn decision · {frameWord(h.frameId)} · Lot {h.lotId} · {roundKg(holdKg(h, now))} kg
           </p>
@@ -102,7 +102,7 @@ function MyTicketsList({ user }: { user: User }) {
         </section>
       ))}
       {live.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-[16px] bg-raised px-6 py-12 text-center shadow-raised">
+        <div className="flex flex-col items-center gap-3 rounded-[22px] bg-raised px-6 py-12 text-center shadow-raised">
           <span className="grid size-16 place-items-center rounded-full bg-ok-soft text-ok">
             <Checkmark size={32} />
           </span>
@@ -110,7 +110,7 @@ function MyTicketsList({ user }: { user: User }) {
           <p className="t-small max-w-[30ch] text-muted">
             {tr(user.role === 'supervisor' ? 'No active issues. Every frame is running normally. A new fault will ring this phone.' : 'Nothing has been escalated to you.')}
           </p>
-          <Link to="/app/previous" className="t-small-strong mt-1 inline-flex h-12 items-center rounded-[10px] px-3 text-brand-text hover:bg-brand-soft">
+          <Link to="/app/previous" className="t-small-strong mt-1 inline-flex h-12 items-center rounded-[16px] px-3 text-brand-text hover:bg-brand-soft">
             {tr('See resolved issues in History')}
           </Link>
         </div>
@@ -165,12 +165,12 @@ function TestRequests({ user }: { user: User }) {
   return (
     <Page title={tr('Lab')} sub={`${user.shift} shift lab · ${first(user)}`}>
       {sent && sentTo && (
-        <p role="status" className="t-body mb-4 flex items-start gap-3 rounded-[12px] bg-ok-soft px-4 py-3 text-ink">
+        <p role="status" className="t-body mb-4 flex items-start gap-3 rounded-[20px] bg-ok-soft px-4 py-3 text-ink">
           <Checkmark size={20} className="mt-0.5 shrink-0 text-ok" />
           {tr('Sent to {name}, the supervisor of {frame}. You can follow it here.', { name: sentTo.name, frame: frameWord(sent.frameId) })}
         </p>
       )}
-      <Link to="/app/fail" className="t-body-strong mb-4 flex h-14 items-center justify-center gap-2 rounded-[12px] bg-critical text-on-critical shadow-raised">
+      <Link to="/app/fail" className="t-body-strong mb-4 flex h-14 items-center justify-center gap-2 rounded-[20px] bg-critical text-on-critical shadow-raised">
         <SeverityShape level="critical" className="[&_circle]:fill-[var(--on-critical)]" /> {tr('Report a failed test')}
       </Link>
       <p className="t-small -mt-2 mb-4 text-muted">{tr('Only for readings outside the limit. Passing tests stay in the register as today.')}</p>
@@ -188,7 +188,7 @@ function TestRequests({ user }: { user: User }) {
                       ? { word: tr('{name} is fixing it', { name: userName(s, t.seenBy).split(' ')[0] }), cls: 'bg-major-soft text-major' }
                       : { word: tr('Waiting for someone to start fixing'), cls: 'bg-critical-soft text-critical' };
               return (
-                <li key={t.id} className="flex items-center justify-between gap-3 rounded-[12px] border border-line bg-raised px-4 py-3">
+                <li key={t.id} className="flex items-center justify-between gap-3 rounded-[20px] border border-line bg-raised px-4 py-3">
                   <span className="min-w-0">
                     <span className="t-body-strong block">{frameWord(t.frameId)}</span>
                     <span className="t-small text-muted">
@@ -203,7 +203,7 @@ function TestRequests({ user }: { user: User }) {
         </section>
       )}
       {behind >= 3 && (
-        <p className="t-small-strong mb-3 rounded-[10px] bg-major-soft px-3 py-2.5 text-major">{behind} urgent tests are late. The QC manager has been told.</p>
+        <p className="t-small-strong mb-3 rounded-[16px] bg-major-soft px-3 py-2.5 text-major">{behind} urgent tests are late. The QC manager has been told.</p>
       )}
       <p className="t-small-strong mb-2 text-muted">{tr('Urgent tests from the floor')}</p>
       {list.length === 0 ? (
@@ -218,7 +218,7 @@ function TestRequests({ user }: { user: User }) {
               <li key={r.id}>
                 <Link
                   to={`/app/test/${r.id}`}
-                  className={cx('flex items-center gap-3 rounded-[10px] border bg-raised p-4 shadow-raised hover:bg-sunken', r.urgent ? 'border-major-fill' : 'border-line')}
+                  className={cx('flex items-center gap-3 rounded-[16px] border bg-raised p-4 shadow-raised hover:bg-sunken', r.urgent ? 'border-major-fill' : 'border-line')}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ function RepairJob({ s, t, now, user }: { s: MillState; t: Ticket; now: number; 
   const [parts, setParts] = useState<string | null>(null);
   const past = pastCauses(s, t);
   return (
-            <li className="rounded-[10px] border border-line bg-raised p-4 shadow-raised">
+            <li className="rounded-[16px] border border-line bg-raised p-4 shadow-raised">
               <div className="flex items-center justify-between">
                 <SeverityBadge level={t.severity} />
                 <span className="t-data text-[13px] text-muted">sent {ago(now - (t.events.findLast((e) => e.kind === 'fitter_assigned')?.at ?? now))} ago</span>
@@ -286,7 +286,7 @@ function RepairJob({ s, t, now, user }: { s: MillState; t: Ticket; now: number; 
                 {ticketMeta(s, t)} · from {userName(s, t.seenBy)}
               </p>
               {past.length > 0 && (
-                <div className="mt-3 rounded-[10px] bg-sunken px-3 py-2.5">
+                <div className="mt-3 rounded-[16px] bg-sunken px-3 py-2.5">
                   <p className="t-small-strong">Fixed on this frame before</p>
                   <ul className="mt-1 flex flex-col gap-0.5">
                     {past.map((p) => (
@@ -299,7 +299,7 @@ function RepairJob({ s, t, now, user }: { s: MillState; t: Ticket; now: number; 
                 </div>
               )}
               {t.waitingParts && (
-                <p className="t-small mt-3 rounded-[10px] bg-major-soft px-3 py-2.5 text-ink">
+                <p className="t-small mt-3 rounded-[16px] bg-major-soft px-3 py-2.5 text-ink">
                   <span className="t-small-strong">Waiting for parts:</span> {t.waitingParts.note}. Krish can see this.
                 </p>
               )}
@@ -351,7 +351,7 @@ type StepState = 'done' | 'active' | 'todo';
 
 function Step({ n, title, state, when, children }: { n: number; title: string; state: StepState; when?: string; children?: ReactNode }) {
   return (
-    <li className={cx('rounded-[14px] border p-3.5', state === 'active' ? 'border-ink bg-raised shadow-raised' : 'border-line bg-raised', state === 'todo' && 'opacity-55')}>
+    <li className={cx('rounded-[20px] border p-3.5', state === 'active' ? 'border-ink bg-raised shadow-raised' : 'border-line bg-raised', state === 'todo' && 'opacity-55')}>
       <div className="flex items-center gap-3">
         <span
           className={cx(
@@ -448,14 +448,14 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
       case 'fixed':
         return (
           <>
-            <div className="flex items-baseline justify-between rounded-[12px] bg-sunken px-4 py-3" role="timer" aria-label="Fixing time">
+            <div className="flex items-baseline justify-between rounded-[20px] bg-sunken px-4 py-3" role="timer" aria-label="Fixing time">
               <span className="t-small text-muted">{tr('Fixing for')}</span>
               <span className="t-stat">{timer(now - (t.workingAt ?? t.seenAt ?? now))}</span>
             </div>
             <p className="t-small text-ink">{tr('When the frame is running right, tap Fixed.')}</p>
             {t.waitingPart ? (
               <>
-                <p className="t-small rounded-[10px] bg-major-soft px-3 py-2.5 text-ink">
+                <p className="t-small rounded-[16px] bg-major-soft px-3 py-2.5 text-ink">
                   <span className="t-small-strong">{tr('Waiting for a spare part')}:</span> {t.waitingPart}.
                 </p>
                 <Button size="lg" block variant="secondary" onClick={() => dispatch({ type: 'ticket/partArrived', ticketId: t.id, by: user.id })}>
@@ -463,7 +463,7 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
                 </Button>
               </>
             ) : fitter && !t.repairDoneAt ? (
-              <p className="t-small rounded-[10px] bg-major-soft px-3 py-2.5 text-ink">
+              <p className="t-small rounded-[16px] bg-major-soft px-3 py-2.5 text-ink">
                 <span className="t-small-strong">{fitter}</span> is repairing the frame
               </p>
             ) : null}
@@ -484,7 +484,7 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
         );
       case 'retest':
         return user.role === 'qc' && retest ? (
-          <Link to={`/app/test/${retest.id}`} className="t-body-strong flex h-12 items-center justify-center rounded-[10px] border border-line bg-raised text-brand-text">
+          <Link to={`/app/test/${retest.id}`} className="t-body-strong flex h-12 items-center justify-center rounded-[16px] border border-line bg-raised text-brand-text">
             Enter the re-test result
           </Link>
         ) : (
@@ -506,7 +506,7 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
       <section
         aria-label="Is it resolved?"
         className={cx(
-          'mt-4 flex items-center gap-4 rounded-[16px] p-4',
+          'mt-4 flex items-center gap-4 rounded-[22px] p-4',
           panel.tone === 'ok' ? 'bg-ok-soft' : panel.tone === 'wait' ? 'bg-sunken' : panel.tone === 'critical' ? 'bg-critical-soft' : panel.tone === 'major' ? 'bg-major-soft' : 'bg-sunken',
         )}
       >
@@ -527,7 +527,7 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
       )}
 
       {notice && (
-        <section className="mt-4 rounded-[16px] border border-ink bg-raised p-4 shadow-raised" aria-label="Yarn decision">
+        <section className="mt-4 rounded-[22px] border border-ink bg-raised p-4 shadow-raised" aria-label="Yarn decision">
           <p className="t-small-strong text-muted">Yarn decision from the QC manager</p>
           <p className="t-section mt-1">
             {hold!.status === 'released' ? 'Release: remove the red tag, send the yarn to winding' : hold!.status === 'reprocess' ? 'Reprocess: keep the tag, move the yarn to reprocess' : 'Downgrade: keep the tag, move the yarn to lower grade'}
@@ -548,13 +548,13 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         {lastReading && (
-          <section className="col-span-2 rounded-[16px] border border-line bg-raised p-4">
+          <section className="col-span-2 rounded-[22px] border border-line bg-raised p-4">
             <ReadingGauge test={lastReading.test} value={lastReading.value} min={rule?.min ?? lastReading.min} max={rule?.max ?? lastReading.max} />
             {t.readings.length > 1 && <p className="t-small mt-3 text-muted">{t.readings.length} readings on this issue, latest shown</p>}
           </section>
         )}
         {hold && (
-          <section className="rounded-[16px] bg-held-soft p-4">
+          <section className="rounded-[22px] bg-held-soft p-4">
             <p className="t-small text-held">Yarn held{hold.taggedAt ? ', tagged' : ''}</p>
             <p className="t-stat text-held">
               {roundKg(holdKg(hold, now))}
@@ -564,7 +564,7 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
           </section>
         )}
         {t.sisterFrames.length > 0 && (
-          <section className="rounded-[16px] border border-line bg-raised p-4">
+          <section className="rounded-[22px] border border-line bg-raised p-4">
             <p className="t-small text-muted">Other frames on Lot {t.lotId}</p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {t.sisterFrames.map((f) => {
@@ -585,15 +585,15 @@ function TicketDetail({ s, t, now, user }: { s: MillState; t: Ticket; now: numbe
         )}
       </div>
 
-      {t.photo && <img src={t.photo} alt={`Photo added when ${frameWord(t.frameId)} was fixed`} className="mt-4 w-full rounded-[16px] border border-line" />}
+      {t.photo && <img src={t.photo} alt={`Photo added when ${frameWord(t.frameId)} was fixed`} className="mt-4 w-full rounded-[22px] border border-line" />}
 
       {t.rca && (
-        <p className="t-small mt-4 rounded-[10px] bg-sunken px-3 py-2.5 text-ink">
+        <p className="t-small mt-4 rounded-[16px] bg-sunken px-3 py-2.5 text-ink">
           <span className="t-small-strong">Root-cause check open.</span> No cause was found, so the QC manager follows up.
         </p>
       )}
 
-      <details className="group mt-5 rounded-[16px] border border-line bg-raised">
+      <details className="group mt-5 rounded-[22px] border border-line bg-raised">
         <summary className="t-small-strong flex h-12 cursor-pointer list-none items-center justify-between px-4 text-ink">
           {tr('Full history · {n} updates', { n: timeline(t, now).length })}
           <ChevronRight size={20} className="text-muted transition-transform group-open:rotate-90" />
@@ -653,7 +653,7 @@ function FitterSheet({ t, user, onClose }: { t: Ticket; user: User; onClose: () 
 function PhotoInput({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
   return (
     <div>
-      <label className="t-small-strong flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-line-strong text-ink hover:bg-sunken">
+      <label className="t-small-strong flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[16px] border border-dashed border-line-strong text-ink hover:bg-sunken">
         <Camera size={20} />
         {value ? 'Replace photo' : 'Add photo'}
         <input
@@ -667,7 +667,7 @@ function PhotoInput({ value, onChange }: { value?: string; onChange: (v?: string
           }}
         />
       </label>
-      {value && <img src={value} alt="Photo to attach" className="mt-2 max-h-40 rounded-[10px] border border-line" />}
+      {value && <img src={value} alt="Photo to attach" className="mt-2 max-h-40 rounded-[16px] border border-line" />}
     </div>
   );
 }
@@ -704,7 +704,7 @@ function FixedSheet({ t, user, onClose }: { t: Ticket; user: User; onClose: () =
         ))}
       </div>
 
-      <details className="group mt-4 rounded-[12px] border border-line">
+      <details className="group mt-4 rounded-[20px] border border-line">
         <summary className="t-small-strong flex h-12 cursor-pointer list-none items-center justify-between px-4 text-muted">
           {tr('More details (optional)')}
           <ChevronRight size={18} className="transition-transform group-open:rotate-90" />
@@ -738,7 +738,7 @@ function FixedSheet({ t, user, onClose }: { t: Ticket; user: User; onClose: () =
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="rounded-[10px] border border-line-strong bg-raised p-3 t-body outline-none focus:outline-2 focus:outline-brand"
+              className="rounded-[16px] border border-line-strong bg-raised p-3 t-body outline-none focus:outline-2 focus:outline-brand"
             />
           </div>
           <PhotoInput value={photo} onChange={setPhoto} />
@@ -811,7 +811,7 @@ function HandoverSheet({ t, user, onClose }: { t: Ticket; user: User; onClose: (
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Fitter changed the top apron, check 2 cops after the next doff"
-          className="rounded-[10px] border border-line-strong bg-raised p-3 t-body outline-none placeholder:text-[var(--ink-muted)] focus:outline-2 focus:outline-brand"
+          className="rounded-[16px] border border-line-strong bg-raised p-3 t-body outline-none placeholder:text-[var(--ink-muted)] focus:outline-2 focus:outline-brand"
         />
       </div>
       <Button
@@ -855,7 +855,7 @@ export function TestEntryScreen() {
     const hold = t?.holdId ? s.holds.find((h) => h.id === t.holdId) : undefined;
     return (
       <Page title={tr(result.pass ? 'Within limit' : 'Outside the limit')} back="/app">
-        <div className={cx('rounded-[10px] p-4', result.pass ? 'bg-ok-soft' : 'bg-critical-soft')}>
+        <div className={cx('rounded-[16px] p-4', result.pass ? 'bg-ok-soft' : 'bg-critical-soft')}>
           <p className={cx('t-body-strong', result.pass ? 'text-ok' : 'text-critical')}>
             {withUnit(result.test, result.value)} on {frameWord(result.frameId)}
           </p>
@@ -917,7 +917,7 @@ export function TestEntryScreen() {
           setSaved(r?.id);
         }}
       >
-        <p className="t-small rounded-[10px] bg-sunken px-3 py-2.5 text-ink">Instrument: {TEST[req.test].instrument}</p>
+        <p className="t-small rounded-[16px] bg-sunken px-3 py-2.5 text-ink">Instrument: {TEST[req.test].instrument}</p>
         <TextField
           big
           label={`${tr('Reading')} (${TEST[req.test].unit || 'value'})`}
@@ -932,14 +932,14 @@ export function TestEntryScreen() {
           error={invalid ? 'Enter a number, like 29.8' : undefined}
           hint={rule ? `Limit for ${product.short}: ${rule.min ?? '–'} to ${rule.max ?? '–'}` : undefined}
         />
-        <div className="rounded-[10px] border border-line bg-raised p-4">
+        <div className="rounded-[16px] border border-line bg-raised p-4">
           <ReadingGauge test={req.test} value={invalid ? undefined : value} min={rule?.min} max={rule?.max} pending />
           {value !== undefined && !invalid && !withinRule(rule, value) && req.reason !== 'retest' && (
             <p className="t-small mt-3 text-critical">Saving this alerts the supervisor{rule?.severity === 'critical' ? ' and holds the yarn' : ''}.</p>
           )}
         </div>
         {confirm && value !== undefined ? (
-          <div className="anim-fade flex flex-col gap-3 rounded-[10px] border border-critical bg-critical-soft p-4" role="alertdialog" aria-label="Check the reading">
+          <div className="anim-fade flex flex-col gap-3 rounded-[16px] border border-critical bg-critical-soft p-4" role="alertdialog" aria-label="Check the reading">
             <p className="t-body-strong text-ink">
               Is {value} {TEST[req.test].unit} right?
             </p>
@@ -1010,7 +1010,7 @@ export function RaiseScreen() {
                 aria-label={f.id}
                 onClick={() => toggle(f.id)}
                 className={cx(
-                  't-data h-12 rounded-[10px] border text-[15px]',
+                  't-data h-12 rounded-[16px] border text-[15px]',
                   frames.includes(f.id) ? 'border-brand bg-brand-soft font-semibold outline outline-1 outline-brand' : 'border-line-strong bg-raised hover:bg-sunken',
                 )}
               >
@@ -1057,7 +1057,7 @@ export function RaiseScreen() {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Breaks on spindles 210 to 240"
-            className="rounded-[10px] border border-line-strong bg-raised p-3 t-body outline-none placeholder:text-[var(--ink-muted)] focus:outline-2 focus:outline-brand"
+            className="rounded-[16px] border border-line-strong bg-raised p-3 t-body outline-none placeholder:text-[var(--ink-muted)] focus:outline-2 focus:outline-brand"
           />
         </div>
         <PhotoInput value={photo} onChange={setPhoto} />
@@ -1104,16 +1104,16 @@ export function PreviousScreen() {
     if (groups.at(-1)?.day !== d) groups.push({ day: d, items: [] });
     groups.at(-1)!.items.push(t);
   }
-  const select = 'h-12 rounded-[10px] border border-line-strong bg-raised px-2 t-small';
+  const select = 'h-12 rounded-[16px] border border-line-strong bg-raised px-2 t-small';
   return (
     <Page title="History" sub={`${user.role === 'fitter' ? 'Frames you repaired' : user.role === 'tester' ? 'Issues you tested' : 'Resolved issues'}, last 31 days · ${monthName(now)}`}>
       {user.role === 'supervisor' && (
         <div className="mb-4 grid grid-cols-2 gap-2">
-          <div className="rounded-[16px] bg-raised p-3 shadow-raised">
+          <div className="rounded-[22px] bg-raised p-3 shadow-raised">
             <p className="t-small text-muted">Your median time to “I’m fixing”</p>
             <p className="t-stat">{myMedian ? timer(myMedian) : '–'}</p>
           </div>
-          <div className="rounded-[16px] bg-raised p-3 shadow-raised">
+          <div className="rounded-[22px] bg-raised p-3 shadow-raised">
             <p className="t-small text-muted">Issues you handled</p>
             <p className="t-stat">{mine.length}</p>
           </div>
@@ -1141,7 +1141,7 @@ export function PreviousScreen() {
       {groups.map((g) => (
         <section key={g.day} className="mt-5">
           <h2 className="t-small-strong mb-2 text-muted">{g.day}</h2>
-          <ul className="overflow-hidden rounded-[16px] bg-raised shadow-raised">
+          <ul className="overflow-hidden rounded-[22px] bg-raised shadow-raised">
             {g.items.map((t, i) => (
               <li key={t.id} className={cx(i > 0 && 'border-t border-line')}>
                 <button type="button" onClick={() => nav(`/app/ticket/${t.id}`)} className="flex min-h-16 w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-sunken">
@@ -1219,7 +1219,7 @@ export function FailScreen() {
           </div>
         </Field>
         {frame && product && (
-          <p className="t-small -mt-2 rounded-[10px] bg-sunken px-3 py-2.5 text-ink">
+          <p className="t-small -mt-2 rounded-[16px] bg-sunken px-3 py-2.5 text-ink">
             {tr('Lot {lot} · {product}. Check it matches the label.', { lot: frame.lotId, product: product.name })}
           </p>
         )}
@@ -1243,7 +1243,7 @@ export function FailScreen() {
           error={invalid ? tr('Enter a number, like 28.9') : undefined}
         />
         {rule && (
-          <div className="-mt-2 rounded-[10px] border border-line bg-raised p-4">
+          <div className="-mt-2 rounded-[16px] border border-line bg-raised p-4">
             <ReadingGauge test={test} value={invalid ? undefined : value} min={rule.min} max={rule.max} pending />
             {inside && <p className="t-small mt-3 text-ok">{tr('This is inside the limit. Only report readings outside it.')}</p>}
           </div>

@@ -42,7 +42,7 @@ export function FloorCard({ s, t, now, user, onOpen }: { s: MillState; t: Ticket
     <button
       type="button"
       onClick={onOpen}
-      className={cx('block w-full rounded-[10px] border bg-raised p-4 text-left shadow-raised transition-colors hover:bg-[color-mix(in_srgb,var(--surface-raised)_92%,var(--ink))]', open && t.severity === 'critical' ? 'border-critical' : 'border-line')}
+      className={cx('block w-full rounded-[16px] border bg-raised p-4 text-left shadow-raised transition-colors hover:bg-[color-mix(in_srgb,var(--surface-raised)_92%,var(--ink))]', open && t.severity === 'critical' ? 'border-critical' : 'border-line')}
     >
       <div className="flex items-center justify-between gap-2">
         <SeverityBadge level={t.severity} />
@@ -85,7 +85,7 @@ export function PlantPhoneHome({ user }: { user: User }) {
         {toMe.map((t) => {
           const hold = holdLine(s, t, now);
           return (
-            <button key={t.id} type="button" onClick={() => nav(`/app/ticket/${t.id}`)} className="anim-in block w-full rounded-[10px] border border-critical bg-raised p-4 text-left shadow-raised">
+            <button key={t.id} type="button" onClick={() => nav(`/app/ticket/${t.id}`)} className="anim-in block w-full rounded-[16px] border border-critical bg-raised p-4 text-left shadow-raised">
               <div className="flex items-center justify-between gap-2">
                 <SeverityBadge level={t.severity} />
                 <span className="t-small-strong rounded-[6px] bg-critical-soft px-2 py-0.5 text-critical">Reached you</span>
@@ -99,7 +99,7 @@ export function PlantPhoneHome({ user }: { user: User }) {
           );
         })}
         {urgent.map((c) => (
-          <Link key={c.id} to={`/app/case/${c.id}`} className="anim-in flex items-center gap-3 rounded-[10px] border border-line-strong bg-raised p-4 shadow-raised">
+          <Link key={c.id} to={`/app/case/${c.id}`} className="anim-in flex items-center gap-3 rounded-[16px] border border-line-strong bg-raised p-4 shadow-raised">
             <div className="min-w-0 flex-1">
               <p className="t-small-strong text-muted">Approval</p>
               <p className="t-body-strong mt-1">
@@ -113,7 +113,7 @@ export function PlantPhoneHome({ user }: { user: User }) {
           </Link>
         ))}
         {n === 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-[16px] bg-raised px-6 py-12 text-center shadow-raised">
+          <div className="flex flex-col items-center gap-3 rounded-[22px] bg-raised px-6 py-12 text-center shadow-raised">
             <span className="grid size-16 place-items-center rounded-full bg-ok-soft text-ok">
               <Checkmark size={32} />
             </span>
@@ -122,7 +122,7 @@ export function PlantPhoneHome({ user }: { user: User }) {
           </div>
         )}
         {desk > 0 && (
-          <p className="t-small rounded-[10px] bg-sunken px-3 py-2.5 text-ink">
+          <p className="t-small rounded-[16px] bg-sunken px-3 py-2.5 text-ink">
             {desk} frame decision{desk > 1 ? 's wait' : ' waits'} at your desk. They need the full evidence, so they stay on the dashboard.
           </p>
         )}
@@ -137,7 +137,7 @@ export function PlantEscalationBlock({ s, t, now }: { s: MillState; t: Ticket; n
   const qc = s.users.find((u) => u.role === 'qc');
   const hold = holdLine(s, t, now);
   return (
-    <section aria-label="Where it is stuck" className="mt-4 flex flex-col gap-4 rounded-[16px] border border-line bg-raised p-4">
+    <section aria-label="Where it is stuck" className="mt-4 flex flex-col gap-4 rounded-[22px] border border-line bg-raised p-4">
       <p className="t-body-strong">{stuckLine(s, t, now)}</p>
       <Relay s={s} t={t} now={now} compact />
       {hold && (
@@ -150,7 +150,7 @@ export function PlantEscalationBlock({ s, t, now }: { s: MillState; t: Ticket; n
       )}
       <div className="flex flex-col gap-2">
         {[sup, qc].filter(Boolean).map((u) => (
-          <a key={u!.id} href={`tel:${u!.phone?.replace(/\s/g, '') ?? ''}`} className="flex h-12 items-center justify-between rounded-[10px] border border-line-strong bg-raised px-4 hover:bg-sunken">
+          <a key={u!.id} href={`tel:${u!.phone?.replace(/\s/g, '') ?? ''}`} className="flex h-12 items-center justify-between rounded-[16px] border border-line-strong bg-raised px-4 hover:bg-sunken">
             <span className="t-body-strong flex items-center gap-2">
               <Phone size={18} /> Call {u!.name.split(' ')[0]}
             </span>
@@ -191,7 +191,7 @@ export function PhoneCase() {
   const buyer = c.product?.buyer ?? 'the buyer';
   return (
     <div className="px-4 pt-4 pb-8">
-      <Link to="/app" className="t-small-strong -ml-2 mb-2 inline-flex h-12 items-center gap-1 rounded-[10px] px-2 text-brand-text hover:bg-brand-soft">
+      <Link to="/app" className="t-small-strong -ml-2 mb-2 inline-flex h-12 items-center gap-1 rounded-[16px] px-2 text-brand-text hover:bg-brand-soft">
         <ArrowLeft size={20} /> Back
       </Link>
       <h1 className="t-page">
@@ -202,12 +202,12 @@ export function PhoneCase() {
       </p>
       <div className="mt-4 flex flex-col gap-4">
         {r && (
-          <div className="rounded-[10px] border border-line bg-raised p-4">
+          <div className="rounded-[16px] border border-line bg-raised p-4">
             <ReadingGauge test={r.test} value={r.value} min={rule?.min} max={rule?.max} />
             <p className="t-small mt-2 text-muted">{hold.retest === 'pending' ? 'Re-test with the lab.' : 'No passed re-test.'}</p>
           </div>
         )}
-        <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-raised p-4">
+        <div className="flex flex-col gap-2 rounded-[16px] border border-line bg-raised p-4">
           <KgBlocks kg={c.kg} size="sm" />
           <DeadlineCells at={c.deadline} now={now} cells={8} label="Dispatch" />
           {c.deadline && <p className="t-small text-muted">{dayMonth(c.deadline)}, {hhmm(c.deadline)}</p>}
