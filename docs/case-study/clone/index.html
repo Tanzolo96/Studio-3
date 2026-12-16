@@ -148,18 +148,18 @@ td:first-child{color:var(--mute)}
 .end .cap{max-width:62ch;margin:0}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border-radius:99px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
 
-/* people chain: small faces, a speech bubble over each head, a dashed hop to the next person */
-.chain{list-style:none;margin:36px 0 0;padding:0}
-.chain li{margin-left:calc(var(--i)*13%)}
-.bub{position:relative;display:inline-block;max-width:34ch;padding:12px 16px;border-radius:16px 16px 16px 4px;background:var(--soft);font:400 15px/1.45 Inter,sans-serif;margin-left:20px}
-.bub::after{content:"";position:absolute;left:14px;bottom:-9px;border:9px solid transparent;border-top-color:var(--soft);border-bottom:0;border-left:0}
-.who{display:flex;align-items:center;gap:12px;margin-top:14px}
-.who img{width:56px;height:56px;border-radius:50%;object-fit:cover;filter:grayscale(1);background:var(--soft)}
-.who b{display:block;font-weight:600;font-size:15px;line-height:1.2}
-.who span{font-size:13px;color:var(--mute)}
-.hop{position:relative;padding:14px 0 14px 46px;min-height:64px;display:flex;align-items:center}
-.hop::before{content:"";position:absolute;left:27px;top:0;bottom:0;border-left:2px dashed var(--or)}
-.hop span{font-size:14px;color:var(--or);font-weight:500}
+/* people chain: four columns, a bubble over each head, a dashed line from face to face */
+.chain{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.chain li{display:flex;flex-direction:column}
+.bub{position:relative;flex:1;padding:12px 14px;border-radius:14px 14px 14px 4px;background:var(--soft);font:400 14px/1.45 Inter,sans-serif;margin:0 0 14px}
+.bub::after{content:"";position:absolute;left:16px;bottom:-8px;border:8px solid transparent;border-top-color:var(--soft);border-bottom:0;border-left:0}
+.who{position:relative;display:flex;align-items:center;gap:10px}
+.who img{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;object-fit:cover;filter:grayscale(1);background:var(--soft);border:3px solid var(--bg);box-sizing:content-box}
+.chain li:not(:last-child) .who::after{content:"";position:absolute;left:50px;right:-16px;top:25px;border-top:2px dashed var(--or)}
+.who div{position:relative;z-index:1;background:var(--bg);padding-right:8px}
+.who b{display:block;font-weight:500;font-size:14px;line-height:1.2}
+.who span{font-size:12px;color:var(--mute)}
+.next{margin-top:10px;font-size:12px;line-height:1.5;color:var(--or);font-weight:500;min-height:3em}
 
 /* three findings, each with a tiny picture */
 .finds{display:grid;gap:14px;margin-top:28px}
@@ -239,7 +239,8 @@ td:first-child{color:var(--mute)}
 .bar em{font-style:normal;color:var(--mute);margin-left:auto}
 .bar.new b{color:#fff}
 @media(max-width:700px){
-  .chain li{margin-left:calc(var(--i)*6%)}
+  .chain{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}
+  .chain li:nth-child(2) .who::after{display:none}
   .fd,.sol>li{grid-template-columns:1fr;gap:16px}
   .flows{grid-template-columns:1fr}
   .ir{grid-template-columns:1fr auto auto;row-gap:4px}
@@ -352,25 +353,10 @@ td:first-child{color:var(--mute)}
       <h2>One failed test, told four ways.</h2>
       <p>We asked each person what happened to the same failed test. Follow it from the lab to the top.</p>
       <ol class="chain">
-        <li class="st" style="--i:0">
-          <p class="bub">“Frame 12 failed. I wrote it in the register and called Krish.”</p>
-          <div class="who"><img src="qc/p-lab-tester.webp" alt="" loading="lazy"><div><b>Rohan</b><span>Lab tester · on a phone</span></div></div>
-        </li>
-        <li class="hop" style="--i:0"><span>The call is missed. The machine keeps running.</span></li>
-        <li class="st" style="--i:1">
-          <p class="bub">“Nobody called me. I found out when I walked past the frame.”</p>
-          <div class="who"><img src="qc/p-supervisor.webp" alt="" loading="lazy"><div><b>Krish</b><span>Shift supervisor · on a phone</span></div></div>
-        </li>
-        <li class="hop" style="--i:1"><span>A fitter fixes it. Nobody re-tests the yarn.</span></li>
-        <li class="st" style="--i:2">
-          <p class="bub">“Who is on it? Was it really fixed? I can’t tell from my desk.”</p>
-          <div class="who"><img src="qc/p-qc-manager.webp" alt="" loading="lazy"><div><b>Priya</b><span>QC manager · at a desk</span></div></div>
-        </li>
-        <li class="hop" style="--i:2"><span>The story reaches the top days later.</span></li>
-        <li class="st" style="--i:3">
-          <p class="bub">“I hear about it when an order is already late.”</p>
-          <div class="who"><img src="qc/p-plant-head.webp" alt="" loading="lazy"><div><b>Mohit</b><span>Plant head · at a desk</span></div></div>
-        </li>
+        <li><p class="bub">“Frame 12 failed. I wrote it down and called Krish.”</p><div class="who"><img src="qc/p-lab-tester.webp" alt="" loading="lazy"><div><b>Rohan</b><span>Lab tester</span></div></div><p class="next">The call is missed. The machine keeps running.</p></li>
+        <li><p class="bub">“Nobody called me. I found out at the frame.”</p><div class="who"><img src="qc/p-supervisor.webp" alt="" loading="lazy"><div><b>Krish</b><span>Shift supervisor</span></div></div><p class="next">A fitter fixes it. Nobody re-tests the yarn.</p></li>
+        <li><p class="bub">“Who is on it? Was it really fixed?”</p><div class="who"><img src="qc/p-qc-manager.webp" alt="" loading="lazy"><div><b>Priya</b><span>QC manager</span></div></div><p class="next">The story reaches the top days later.</p></li>
+        <li><p class="bub">“I hear about it when an order is late.”</p><div class="who"><img src="qc/p-plant-head.webp" alt="" loading="lazy"><div><b>Mohit</b><span>Plant head</span></div></div><p class="next" aria-hidden="true"></p></li>
       </ol>
       <p class="insight">Everyone did their part. The news still got lost between them.</p>
     </section>
