@@ -1,0 +1,58 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage-800.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; color: #0e0f11; }
+    #s5-ground { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 40%, #ffffff 0%, #f3f6ff 45%, #dce6ff 100%); }
+    .w { display: inline-block; opacity: 0; }
+    em { font-style: normal; color: #ff5a1f; }
+    .line { position: absolute; left: 0; right: 0; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 800; letter-spacing: -0.025em; line-height: 1.04; }
+    #s5-cap { position: absolute; left: 0; right: 0; top: 236px; text-align: center; font-size: 30px; font-weight: 500; color: #5b6170; opacity: 0; }
+    #s5-stage { position: absolute; left: 0; right: 0; top: 300px; height: 900px; perspective: 2400px; }
+    #s5-dash { position: absolute; left: 340px; top: 0; width: 1240px; border-radius: 22px; overflow: hidden; opacity: 0; box-shadow: 0 50px 100px rgba(20, 25, 60, 0.32); transform-origin: 50% 0%; }
+    #s5-dash img { display: block; width: 100%; }
+    #s5-quiet { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-size: 44px; font-weight: 500; color: #5b6170; }
+  </style>
+  <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
+    <div id="s5-ground"></div>
+    <h2 id="s5-l1" class="line" style="top: 110px; font-size: 100px">Every failed test, on <em>record.</em></h2>
+    <p id="s5-cap">The QC manager's dashboard · simulated data</p>
+    <div id="s5-stage" data-layout-allow-overflow><div id="s5-dash"><img src="assets/screens/dash-overview-night.png" alt="QC manager's dashboard, simulated data" /></div></div>
+    <h2 id="s5-claim" class="line" style="top: 330px; font-size: 120px">One failed test.<br />One owner. One <em>record.</em></h2>
+    <p id="s5-quiet">QC Alert, for the spinning mill.</p>
+  </div>
+  <script>
+    (function () {
+      const root = document.getElementById("s5");
+      root.querySelectorAll(".line, #s5-quiet").forEach((l) => {
+        const out = [];
+        l.childNodes.forEach((n) => {
+          if (n.nodeType === 3) {
+            n.textContent.split(/(\s+)/).forEach((p) => {
+              if (!p) return;
+              if (/^\s+$/.test(p)) out.push(document.createTextNode(p));
+              else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; out.push(s); }
+            });
+          } else if (n.nodeName === "BR") out.push(n.cloneNode());
+          else { const s = document.createElement("span"); s.className = "w"; s.appendChild(n.cloneNode(true)); out.push(s); }
+        });
+        l.replaceChildren(...out);
+      });
+      const tl = gsap.timeline({ paused: true });
+      const words = (sel, t, st) => tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: st || 0.07, ease: "power2.out" }, t);
+      const out = (sel, t) => tl.fromTo(sel, { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in", immediateRender: false }, t);
+
+      // The record: the dashboard tips up out of the floor, the camera drifts over it
+      words("#s5-l1", 0.2);
+      tl.fromTo("#s5-dash", { opacity: 0, y: 260, rotationX: 48, scale: 0.9 }, { opacity: 1, y: 0, rotationX: 24, scale: 1, duration: 1.3, ease: "expo.out" }, 0.4);
+      tl.fromTo("#s5-dash", { rotationX: 24, rotationZ: 0 }, { rotationX: 16, rotationZ: -1.5, y: -30, duration: 2.6, ease: "power2.inOut", immediateRender: false }, 1.7);
+      tl.fromTo("#s5-cap", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.0);
+      out("#s5-l1", 4.2); out("#s5-cap", 4.2);
+      tl.fromTo("#s5-dash", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, scale: 0.86, filter: "blur(14px)", duration: 0.4, ease: "power3.in", immediateRender: false }, 4.2);
+
+      // The claim
+      words("#s5-claim", 4.45, 0.09);
+      words("#s5-quiet", 5.6);
+      window.__timelines["s5"] = tl;
+    })();
+  </script>
+</template>

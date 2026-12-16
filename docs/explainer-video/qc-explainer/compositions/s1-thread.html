@@ -1,0 +1,81 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage-800.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; color: #0e0f11; }
+    #s1-ground { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 40%, #ffffff 0%, #f3f6ff 45%, #dce6ff 100%); }
+    .line { position: absolute; left: 0; right: 0; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 104px; letter-spacing: -0.025em; line-height: 1.02; }
+    .line em { font-style: normal; color: #ff5a1f; }
+    .w { display: inline-block; opacity: 0; }
+    #s1-photo { position: absolute; left: 430px; top: 320px; width: 1060px; height: 600px; border-radius: 28px; overflow: hidden; opacity: 0; box-shadow: 0 30px 80px rgba(30, 40, 90, 0.18); }
+    #s1-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #s1-img2 { opacity: 0; }
+    #s1-card { position: absolute; left: 550px; top: 350px; width: 820px; height: 400px; border-radius: 28px; background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 30px 80px rgba(30, 40, 90, 0.18); padding: 44px 52px; opacity: 0; }
+    .card-top { display: flex; justify-content: space-between; font-size: 30px; font-weight: 600; color: #5b6170; }
+    #s1-num { font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 150px; letter-spacing: -0.03em; margin-top: 18px; line-height: 1; }
+    #s1-num small { font-family: "Inter", sans-serif; font-size: 40px; font-weight: 600; color: #5b6170; margin-left: 10px; letter-spacing: 0; }
+    #s1-chip { position: absolute; right: 52px; top: 150px; padding: 12px 24px; border-radius: 14px; background: #ff5a1f; color: #fff; font-size: 32px; font-weight: 700; opacity: 0; }
+    #s1-bar { position: absolute; left: 52px; right: 52px; bottom: 92px; height: 10px; border-radius: 5px; background: #e4e8f2; }
+    #s1-band { position: absolute; left: 30%; width: 26%; top: 0; bottom: 0; background: #b9c4dc; border-radius: 5px; }
+    #s1-dot { position: absolute; top: -9px; left: 0; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #0e0f11; border: 4px solid #fff; }
+    #s1-limit { position: absolute; left: 52px; bottom: 36px; font-size: 28px; font-weight: 500; color: #5b6170; }
+  </style>
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-ground"></div>
+    <h2 id="s1-l1" class="line" style="top: 140px">Every shirt starts as <em>thread.</em></h2>
+    <h2 id="s1-l2" class="line" style="top: 140px">A lab tests the yarn every few hours.</h2>
+    <h2 id="s1-l3" class="line" style="top: 140px">Sometimes a test <em>fails.</em></h2>
+    <div id="s1-photo" data-layout-allow-overflow>
+      <img id="s1-img1" src="assets/img/mill-cones.jpg" alt="Yarn cones in a spinning mill" />
+      <img id="s1-img2" src="assets/img/mill-lab.jpg" alt="The mill's testing lab" />
+    </div>
+    <div id="s1-card">
+      <div class="card-top"><span>Frame 1 · Count test</span><span>Lot 2411</span></div>
+      <div id="s1-num"><span id="s1-val">20.0</span><small>Ne</small></div>
+      <div id="s1-chip">Too fine</div>
+      <div id="s1-bar"><div id="s1-band"></div><div id="s1-dot"></div></div>
+      <div id="s1-limit">Limit 19.6 – 20.4 Ne</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const root = document.getElementById("s1");
+      root.querySelectorAll(".line").forEach((l) => {
+        const out = [];
+        l.childNodes.forEach((n) => {
+          if (n.nodeType === 3) {
+            n.textContent.split(/(\s+)/).forEach((p) => {
+              if (!p) return;
+              if (/^\s+$/.test(p)) out.push(document.createTextNode(p));
+              else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; out.push(s); }
+            });
+          } else { const s = document.createElement("span"); s.className = "w"; s.appendChild(n.cloneNode(true)); out.push(s); }
+        });
+        l.replaceChildren(...out);
+      });
+      const tl = gsap.timeline({ paused: true });
+      const words = (sel, t) => tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.07, ease: "power2.out" }, t);
+      const out = (sel, t) => tl.fromTo(sel, { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, t);
+
+      // The mill: a photo card rises in, the line lands above it
+      tl.fromTo("#s1-photo", { opacity: 0, y: 120, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 1.0, ease: "expo.out" }, 0.2);
+      tl.fromTo("#s1-img1", { scale: 1.0 }, { scale: 1.07, duration: 4.6, ease: "none" }, 0.2);
+      words("#s1-l1", 0.6);
+      out("#s1-l1", 4.3);
+      // The lab: same card, the picture changes underneath
+      tl.fromTo("#s1-img2", { opacity: 0, scale: 1.08, filter: "blur(8px)" }, { opacity: 1, scale: 1.0, filter: "blur(0px)", duration: 0.35, ease: "power2.out" }, 4.45);
+      words("#s1-l2", 4.6);
+      out("#s1-l2", 7.45);
+      tl.fromTo("#s1-photo", { opacity: 1, scale: 1, filter: "blur(0px)" }, { opacity: 0, scale: 0.72, filter: "blur(14px)", duration: 0.4, ease: "power3.in", immediateRender: false }, 7.45);
+      // A reading arrives and climbs past the limit
+      tl.fromTo("#s1-card", { opacity: 0, scale: 1.12, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 7.75);
+      words("#s1-l3", 7.85);
+      const v = { n: 20.0 };
+      tl.fromTo(v, { n: 20.0 }, { n: 23.0, duration: 0.9, ease: "power2.inOut", onUpdate: () => { document.getElementById("s1-val").textContent = v.n.toFixed(1); } }, 8.25);
+      tl.fromTo("#s1-dot", { x: 308 }, { x: 670, duration: 0.9, ease: "power2.inOut" }, 8.25);
+      tl.fromTo("#s1-num", { color: "#0e0f11" }, { color: "#ff5a1f", duration: 0.2, ease: "power1.out" }, 9.1);
+      tl.fromTo("#s1-dot", { backgroundColor: "#0e0f11" }, { backgroundColor: "#ff5a1f", duration: 0.2 }, 9.1);
+      tl.fromTo("#s1-chip", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 9.15);
+      window.__timelines["s1"] = tl;
+    })();
+  </script>
+</template>

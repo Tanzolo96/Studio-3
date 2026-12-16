@@ -1,0 +1,41 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage-800.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #s3-light { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 40%, #ffffff 0%, #f3f6ff 45%, #dce6ff 100%); }
+    #s3-dark { position: absolute; inset: 0; background: #0b0b0c; opacity: 0; }
+    .line { position: absolute; left: 0; right: 0; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 150px; letter-spacing: -0.03em; line-height: 1; color: #f5f5f7; }
+    .line em { font-style: normal; color: #ff5a1f; }
+    .w { display: inline-block; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div id="s3-light"></div>
+    <div id="s3-dark"></div>
+    <h2 id="s3-l1" class="line" style="top: 320px">The test worked.</h2>
+    <h2 id="s3-l2" class="line" style="top: 520px">The news <em>didn't.</em></h2>
+  </div>
+  <script>
+    (function () {
+      const root = document.getElementById("s3");
+      root.querySelectorAll(".line").forEach((l) => {
+        const out = [];
+        l.childNodes.forEach((n) => {
+          if (n.nodeType === 3) {
+            n.textContent.split(/(\s+)/).forEach((p) => {
+              if (!p) return;
+              if (/^\s+$/.test(p)) out.push(document.createTextNode(p));
+              else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; out.push(s); }
+            });
+          } else { const s = document.createElement("span"); s.className = "w"; s.appendChild(n.cloneNode(true)); out.push(s); }
+        });
+        l.replaceChildren(...out);
+      });
+      const tl = gsap.timeline({ paused: true });
+      // Colour flood: the light world goes dark
+      tl.fromTo("#s3-dark", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.inOut" }, 0);
+      tl.fromTo("#s3-l1 .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.09, ease: "power2.out" }, 0.55);
+      tl.fromTo("#s3-l2 .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.12, ease: "power2.out" }, 2.0);
+      window.__timelines["s3"] = tl;
+    })();
+  </script>
+</template>

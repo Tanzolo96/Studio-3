@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC Alert Case Study</title>
+<meta name="claude:search" content="A portfolio case study for QC Alert, a phone app and dashboard that alerts the right person when a yarn test fails at a spinning mill. It tells the story in five acts, from mill visits and two rounds of interviews to the finished product, with photos, screens, a demo video and prototype results. Similar to a UX design case study or project write-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a portfolio story, confident and warm, told like a short film in five acts
+   IDEA   the mill's own world: warm cotton-beige for the mystery, the app's black for the answer
+   PICTURE the real app playing in the first screen; later a drawn domino row as the plot twist
+   COLOUR beige ground, ink, QC Alert orange as the one accent, red only for a real alert
+   TYPE   Bricolage Grotesque ExtraBold (the deck's display face, the person's choice) + Inter
+   LAYOUT laptop: title and facts left, phone video right on black; phone: title, video, facts */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#15130f);--ink:light-dark(#1d1b18,#f3eee4);--mute:light-dark(#6b655c,#a39b8e);--line:light-dark(#ddd3c2,#2e2a23);--card:light-dark(#fffdf8,#1e1b16);--or:#ff5a1f;--red:#d7261e;--night:#0b0b0c;--nink:#f2f2f0;--nmute:#9a9a96;--nline:#26262a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+img,video{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:"Bricolage Grotesque",Inter,sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6.2vw,76px)}
+h2{font-size:clamp(32px,4.4vw,52px);max-width:16ch}
+h3{font-size:22px;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.night{background:var(--night);color:var(--nink);--mute:var(--nmute);--line:var(--nline);--card:#151517}
+.act{font:600 15px/1 Inter,sans-serif;color:var(--or);margin-bottom:14px}
+.lead{font-size:clamp(18px,1.6vw,21px);color:var(--mute);max-width:60ch;margin-top:18px}
+.cap{font-size:14px;color:var(--mute);margin-top:10px}
+.two{display:grid;gap:clamp(28px,4vw,64px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px max(5vw,16px);background:var(--night);color:var(--nink);font-size:15px;border-bottom:1px solid var(--nline)}
+nav b{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:19px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:99px;background:var(--or);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;border:1px solid currentColor;color:inherit}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,72px);align-items:center}
+.hero .lead{color:var(--nmute)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px 28px;margin-top:40px;padding-top:24px;border-top:1px solid var(--nline);font-size:15px}
+.facts dt{color:var(--nmute);font-size:14px}
+.facts dd{margin:4px 0 0}
+.phone{justify-self:center;width:min(340px,100%);aspect-ratio:586/1224;border-radius:36px;overflow:hidden;background:#000}
+.phone video{width:100%;height:100%;object-fit:cover}
+/* cotton to cloth */
+.chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:40px;align-items:end}
+.chain div{text-align:center;font-weight:600}
+.chain svg{width:100%;height:120px}
+.chain small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+/* photos */
+.photos{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:40px}
+.photos figure{margin:0}
+.photos img{width:100%;height:clamp(200px,26vw,360px);object-fit:cover;border-radius:14px}
+/* questions + complaints */
+.qs{list-style:none;padding:0;margin:0;counter-reset:q}
+.qs li{counter-increment:q;display:grid;grid-template-columns:40px 1fr;padding:16px 0;border-bottom:1px solid var(--line);font-size:19px}
+.qs li::before{content:counter(q);font:800 22px/1.2 "Bricolage Grotesque",sans-serif;color:var(--or)}
+.depts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:56px}
+.depts h3{font-size:20px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.depts ul{list-style:none;padding:0;margin:12px 0 0}
+.depts li{padding:6px 0 6px 24px;position:relative}
+.depts li::before{content:"✕";position:absolute;left:0;color:var(--red);font-size:14px;top:9px}
+/* domino */
+.domino{margin-top:32px}
+.domino svg{width:100%;height:auto}
+.dlabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:8px}
+.dlabels b{display:block;font:800 clamp(18px,2.2vw,26px)/1.1 "Bricolage Grotesque",sans-serif}
+.dlabels span{color:var(--mute);font-size:15px}
+.dlabels .qc b{color:var(--or)}
+blockquote{margin:56px 0 0;font:800 clamp(28px,3.6vw,44px)/1.15 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;max-width:22ch}
+blockquote cite{display:block;margin-top:14px;font:400 16px/1.4 Inter,sans-serif;color:var(--mute);letter-spacing:0}
+/* map */
+.scroll{overflow-x:auto;margin-top:36px;border-radius:14px;border:1px solid var(--line);background:#f5f0e6}
+.scroll img{width:1400px;max-width:none}
+.big{font:800 clamp(26px,3.2vw,40px)/1.15 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin-top:48px;max-width:24ch}
+.big em{font-style:normal;color:var(--or)}
+.four{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr);gap:24px;align-items:center;margin-top:40px}
+.four ul{list-style:none;margin:0;padding:0}
+.four li{padding:14px 0;border-bottom:1px solid var(--line)}
+.four .arrow{font-size:40px;color:var(--mute)}
+.cause{background:var(--or);color:#fff;border-radius:18px;padding:28px}
+.cause b{display:block;font:800 30px/1.1 "Bricolage Grotesque",sans-serif;margin-bottom:8px}
+.note{margin-top:28px;color:var(--mute);max-width:62ch}
+/* rules + escalation */
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:48px}
+.rules div{border-top:2px solid var(--or);padding-top:16px}
+.rules p{color:var(--mute);margin-top:8px;font-size:16px}
+.esc{margin-top:72px}
+.track{position:relative;height:4px;background:var(--nline);margin:64px 12px 0;border-radius:4px}
+.track i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,var(--or),var(--red));border-radius:4px}
+.stop{position:absolute;top:-10px;transform:translateX(-50%);text-align:center;width:min(170px,24vw)}
+.stop::before{content:"";display:block;width:24px;height:24px;margin:0 auto 12px;border-radius:50%;background:var(--night);border:4px solid var(--or)}
+.stop b{display:block;font:800 22px/1 "Bricolage Grotesque",sans-serif}
+.stop span{font-size:14px;color:var(--nmute)}
+.stop:last-child::before{border-color:var(--red)}
+.esc .cap{margin-top:120px}
+/* decisions */
+.dec{display:grid;gap:0;margin-top:40px}
+.dec>div{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:16px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line)}
+.dec s{color:var(--mute);text-decoration-color:var(--red)}
+.dec .to{color:var(--or);font-size:26px;text-align:center}
+.dec strong{font-weight:600}
+.dec p{grid-column:1/-1;color:var(--mute);font-size:15px}
+/* product */
+.split{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:clamp(28px,4vw,56px);align-items:center;margin-top:48px}
+.split video{border-radius:24px;width:100%;max-height:640px;object-fit:contain;background:#000}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--nline)}
+.steps b{font-weight:600}
+.steps span{color:var(--nmute);font-size:15px}
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:56px;padding-bottom:12px}
+.gal figure{flex:0 0 auto;width:min(240px,64vw);margin:0;scroll-snap-align:start}
+.gal img{border-radius:18px;border:1px solid var(--nline)}
+.galnav{display:flex;gap:8px;margin-top:12px}
+.galnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--nline);background:transparent;color:var(--nink);font-size:18px;cursor:pointer}
+.galnav button:focus-visible,.btn:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.shot{margin-top:56px}
+.shot img{border-radius:16px;border:1px solid var(--nline)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+/* payoff */
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);margin-top:48px}
+.num b{display:block;font:800 clamp(56px,8vw,96px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em}
+.num b small{font-size:.4em;letter-spacing:0}
+.bar{margin-top:18px;font-size:15px}
+.bar div{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:8px}
+.bar i{display:block;height:14px;border-radius:8px;background:var(--or)}
+.bar .old i{background:var(--mute);opacity:.5}
+.bar em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:72px}
+.lessons p{color:var(--mute);margin-top:8px;font-size:16px}
+.next{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);color:var(--mute)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:center}
+footer .cap{max-width:70ch}
+@media(max-width:900px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.lessons{grid-template-columns:1fr}}
+@media(max-width:760px){.hero,.two,.split,.nums,.four{grid-template-columns:1fr}.phone{width:min(280px,80%)}.photos{grid-template-columns:1fr 1fr}.photos figure:first-child{grid-column:1/-1}.depts{grid-template-columns:1fr;gap:24px}.four .arrow{transform:rotate(90deg);justify-self:center}.pair{grid-template-columns:1fr}.chain{grid-template-columns:repeat(2,minmax(0,1fr))}.dec>div{grid-template-columns:1fr}.dec .to{transform:rotate(90deg);text-align:left;width:24px}}
+@media(max-width:520px){.rules{grid-template-columns:1fr}.stop span{display:none}.stop b{font-size:17px}.steps li{grid-template-columns:1fr;gap:2px}.bar div{grid-template-columns:90px minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<nav><b>QC Alert</b><a class="btn" href="https://tanzolo96.github.io/Studio-3/">Try the app</a></nav>
+
+<!-- ACT 1 -->
+<header class="band night">
+  <div class="wrap hero">
+    <div>
+      <p class="act">A case study in five acts</p>
+      <h1>When a yarn test fails, who finds out?</h1>
+      <p class="lead">QC Alert buzzes the right person's phone within seconds of a failed yarn test, makes one person own the fix, and keeps the whole story on a screen in the office.</p>
+      <dl class="facts">
+        <div><dt>Course</dt><dd>Interaction Design Studio III, UID Gandhinagar</dd></div>
+        <div><dt>Team 11</dt><dd>Tanish, Mannur Thishya, Yagna Khandelwal</dd></div>
+        <div><dt>When</dt><dd>Oct to Dec 2026</dd></div>
+        <div><dt>Made</dt><dd>Phone app, dashboard, live demo</dd></div>
+      </dl>
+    </div>
+    <div class="phone"><video src="video/demo-phone.mp4" autoplay muted loop playsinline aria-label="QC Alert on a phone: a failed test is reported, the supervisor taps I'm fixing it, the fix is confirmed"></video></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Every shirt starts as thread.</h2>
+    <p class="lead">Cotton becomes yarn, yarn becomes cloth, cloth becomes clothes. A spinning mill makes the yarn, and a small lab tests it every few hours. If the yarn is wrong, everything made from it is wrong too.</p>
+    <div class="chain" aria-label="Cotton to yarn to cloth to clothes">
+      <div><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="45" cy="55" r="22" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><circle cx="75" cy="55" r="22" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><circle cx="60" cy="38" r="22" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><path d="M60 78v30M48 92l12 6 12-6" stroke="#7a8a4a" stroke-width="3" fill="none"/></svg>Cotton<small>picked and cleaned</small></div>
+      <div><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18h32l12 86H32z" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><path d="M40 40h40M38 56h44M36 72h48M34 88h52" stroke="var(--line)" stroke-width="2"/><rect x="52" y="10" width="16" height="10" rx="3" fill="var(--or)"/></svg>Yarn<small>spun and tested here</small></div>
+      <div><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M20 30h80v70H20z" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><path d="M20 44h80M20 58h80M20 72h80M20 86h80M34 30v70M48 30v70M62 30v70M76 30v70M90 30v70" stroke="var(--line)"/></svg>Cloth<small>woven or knitted</small></div>
+      <div><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M42 20l-26 16 10 18 10-6v52h48V48l10 6 10-18-26-16c-4 8-10 12-18 12s-14-4-18-12z" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/></svg>Clothes<small>what you are wearing</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- ACT 2 -->
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <p class="act">Act 2 · The mystery</p>
+    <h2>We walked in without an answer.</h2>
+    <p class="lead">We visited a working mill in October 2026. Three teams share one building: planning decides what to make, quality tests the yarn, and logistics ships it. Every shelf was full of yarn, and a lot rides on each batch being right.</p>
+    <div class="photos">
+      <figure><img src="img/mill-lab.jpg" alt="A lab tester loading yarn samples onto a stand" loading="lazy"><figcaption class="cap">The QC lab: yarn samples waiting to be tested.</figcaption></figure>
+      <figure><img src="img/mill-cones.jpg" alt="Cones of white yarn on a machine" loading="lazy"><figcaption class="cap">Yarn cones off the spinning frames.</figcaption></figure>
+      <figure><img src="img/mill-tester.jpg" alt="A tall yarn strength testing machine" loading="lazy"><figcaption class="cap">The strength tester.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap two" style="align-items:start">
+    <div>
+      <h2>Round 1: the same five questions for everyone.</h2>
+      <p class="lead">We asked every team the same things, on purpose, before picking any problem to solve.</p>
+    </div>
+    <ol class="qs">
+      <li>What does a normal day look like for you?</li>
+      <li>What do you check, and how often?</li>
+      <li>What goes wrong most often?</li>
+      <li>When it does, who do you tell, and how?</li>
+      <li>What happens when an order is late?</li>
+    </ol>
+  </div>
+  <div class="wrap depts">
+    <div><h3>Logistics</h3><ul><li>Orders leave late</li><li>Penalties from buyers</li><li>No warning before it happens</li></ul></div>
+    <div><h3>Planning</h3><ul><li>Plans keep breaking</li><li>Surprised by quality news</li></ul></div>
+    <div><h3>Quality</h3><ul><li>Faults keep coming back</li><li>Lots of rework</li><li>Nobody owns the alert</li></ul></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Everyone was blaming someone else.</h2>
+    <p class="lead">Late shipments looked like a logistics problem. But they started with broken plans, and the plans broke because bad yarn was found too late. The first domino was quality.</p>
+    <div class="domino">
+      <svg viewBox="0 0 900 330" role="img" aria-label="Three dominoes: Quality falls first and knocks over Planning, which knocks over Logistics">
+        <line x1="40" y1="300" x2="860" y2="300" stroke="var(--ink)" stroke-width="3"/>
+        <g transform="translate(630 300) rotate(-28)"><rect x="-58" y="-250" width="116" height="250" rx="16" fill="var(--or)"/><line x1="-40" y1="-125" x2="40" y2="-125" stroke="#fff" stroke-width="4"/><circle cx="-22" cy="-200" r="10" fill="#fff"/><circle cx="22" cy="-170" r="10" fill="#fff"/><circle cx="-26" cy="-80" r="10" fill="#fff"/><circle cx="0" cy="-60" r="10" fill="#fff"/><circle cx="26" cy="-40" r="10" fill="#fff"/></g>
+        <g transform="translate(430 300) rotate(-12)"><rect x="-58" y="-250" width="116" height="250" rx="16" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/><line x1="-40" y1="-125" x2="40" y2="-125" stroke="var(--ink)" stroke-width="4"/><circle cx="-22" cy="-200" r="10" fill="var(--ink)"/><circle cx="0" cy="-185" r="10" fill="var(--ink)"/><circle cx="22" cy="-170" r="10" fill="var(--ink)"/><circle cx="0" cy="-60" r="10" fill="var(--ink)"/></g>
+        <g transform="translate(220 300) rotate(-4)"><rect x="-58" y="-250" width="116" height="250" rx="16" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/><line x1="-40" y1="-125" x2="40" y2="-125" stroke="var(--ink)" stroke-width="4"/><circle cx="0" cy="-185" r="10" fill="var(--ink)"/><circle cx="-22" cy="-80" r="10" fill="var(--ink)"/><circle cx="22" cy="-40" r="10" fill="var(--ink)"/></g>
+      </svg>
+      <div class="dlabels"><div><b>Logistics</b><span>delivery late</span></div><div><b>Planning</b><span>schedule broken</span></div><div class="qc"><b>Quality</b><span>bad yarn found late</span></div></div>
+    </div>
+    <blockquote>“I find out when it's already late.”<cite>Mohit Maheshwari, plant head</cite></blockquote>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Round 2: inside the lab.</h2>
+    <p class="lead">We went back and spoke only to the people who deal with a failed test: the lab tester, the shift supervisor, the mechanic and the quality manager. We asked what happens, minute by minute, after a test fails.</p>
+    <div class="scroll" tabindex="0" aria-label="Map: one fault, step by step, today. Scroll sideways."><img src="img/map-today.jpg" alt="Eleven steps from a fault starting to its root cause being found later, with orange tags where time and yarn are lost: nobody knows, 8-hour blind spot, scattered data, no instant alert, slow handoff, fault spreads, waste" loading="lazy"></div>
+    <p class="cap">One fault, step by step, today. Orange tags mark where time and yarn are lost. Scroll sideways.</p>
+    <p class="big">The test worked fine. <em>The news of a failed test</em> travelled by phone call, paper and memory, and nobody owned it.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Four problems, one cause.</h2>
+    <div class="four">
+      <ul>
+        <li>The plant head can't see what went wrong</li>
+        <li>The tester and the supervisor blame each other</li>
+        <li>The quality manager can't tell who is handling what</li>
+        <li>Planners hear bad news too late</li>
+      </ul>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="cause"><b>A failed test with no owner.</b>Give every failed test an owner and a timer, and all four get better.</div>
+    </div>
+    <p class="note">What we chose not to fix: the lab tests every 8 hours, and testing more often needs more lab staff, not an app. QC Alert works on what happens after a test fails.</p>
+  </div>
+</section>
+
+<!-- ACT 3 -->
+<section class="band night">
+  <div class="wrap">
+    <p class="act">Act 3 · The answer</p>
+    <h2>Four rules before any screen.</h2>
+    <div class="rules">
+      <div><h3>Quiet until it matters</h3><p>Silent while tests pass. It only speaks up when one fails.</p></div>
+      <div><h3>One owner, one timer</h3><p>One tap, “I'm fixing it”, and the problem is yours.</p></div>
+      <div><h3>Prove the fix</h3><p>Nothing closes until the lab tests again and it passes.</p></div>
+      <div><h3>Keep the notebooks</h3><p>The mill keeps its paper registers. No new machines to install.</p></div>
+    </div>
+    <div class="esc">
+      <h3>If nobody answers, it climbs.</h3>
+      <div class="track" role="img" aria-label="Alert goes to the supervisor at 0 minutes, a backup supervisor at 5, the quality manager at 10 and the plant head at 20">
+        <i></i>
+        <div class="stop" style="left:0"><b>0 min</b><span>Supervisor</span></div>
+        <div class="stop" style="left:25%"><b>5 min</b><span>Backup supervisor</span></div>
+        <div class="stop" style="left:50%"><b>10 min</b><span>Quality manager</span></div>
+        <div class="stop" style="left:100%"><b>20 min</b><span>Plant head, with a call</span></div>
+      </div>
+      <p class="cap">The moment someone taps “I'm fixing it”, the climb stops. The quality manager can change these times.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band night" style="padding-top:0">
+  <div class="wrap two">
+    <div>
+      <h2>A phone for the floor, a screen for the office.</h2>
+      <p class="lead">The people who fix machines are walking the floor, not sitting at desks, so the action happens on their phones. The office screen is the record: it shows who was told, who answered and how long it took. Nobody makes decisions on it.</p>
+    </div>
+    <figure style="margin:0"><img src="img/map-newflow.jpg" alt="The new flow on one page: the same fault, with green tags showing what changed" style="border-radius:14px" loading="lazy"><figcaption class="cap">The same fault with QC Alert. Green tags show what changed.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band night" style="padding-top:0">
+  <div class="wrap">
+    <h2>What we got wrong first.</h2>
+    <div class="dec">
+      <div><s>Screens for deciding what to do with bad yarn: hold, release, reprocess.</s><span class="to" aria-hidden="true">→</span><strong>Deleted. The app only gets the alert to the right person fast.</strong><p>The mill already handles bad yarn its own way. Nobody asked for extra steps.</p></div>
+      <div><s>A four-question report after every fix.</s><span class="to" aria-hidden="true">→</span><strong>One question, “What did you fix?”, and Hindi on the phone.</strong><p>Workers on the floor said it was too long and wanted their own language.</p></div>
+      <div><s>An office screen of about 360 words, scrolling past 1,600 px.</s><span class="to" aria-hidden="true">→</span><strong>About 130 words on one screen, arranged by each person.</strong><p>The jury that reviewed our work said it was too crowded to read.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ACT 4 -->
+<section class="band night" style="padding-top:0">
+  <div class="wrap">
+    <p class="act">Act 4 · The product</p>
+    <h2>One failed test, start to finish.</h2>
+    <div class="split">
+      <video src="video/demo-captions.mp4" controls muted playsinline preload="metadata" aria-label="QC Alert demo with captions"></video>
+      <ol class="steps">
+        <li><b>Rohan, lab</b><span>Reports a failed count test on frame 12: 28.9 against a limit of 29.4 to 30.6.</span></li>
+        <li><b>Krish, supervisor</b><span>His phone rings with a full-screen alert. He taps “I'm fixing it” and the climb stops.</span></li>
+        <li><b>Krish</b><span>Fixes the drafting zone, taps Fixed and answers one question.</span></li>
+        <li><b>Rohan</b><span>Tests again: 30.0, within limit. The alert closes.</span></li>
+        <li><b>Priya, quality manager</b><span>Sees every step, message and time on her screen.</span></li>
+      </ol>
+    </div>
+    <div class="gal" id="gal" tabindex="0" aria-label="Phone screens">
+      <figure><img src="img/p05-rohan-report-fail.jpg" alt="Report a failed test: frame grid, test type and reading" loading="lazy"><figcaption class="cap">Rohan reports the failed test</figcaption></figure>
+      <figure><img src="img/p07-krish-takeover.jpg" alt="Full-screen critical alert with an I'm fixing it button" loading="lazy"><figcaption class="cap">Krish's phone: full-screen alert</figcaption></figure>
+      <figure><img src="img/p09-krish-fixing.jpg" alt="Fixing screen with a timer and a Fixed button" loading="lazy"><figcaption class="cap">The fix has an owner and a timer</figcaption></figure>
+      <figure><img src="img/p12-krish-fix-report.jpg" alt="Fix report asking which part needed fixing and what caused it" loading="lazy"><figcaption class="cap">One question after the fix</figcaption></figure>
+      <figure><img src="img/p16-rohan-retest-saved.jpg" alt="Re-test within limit, fix confirmed and alert closed" loading="lazy"><figcaption class="cap">The re-test proves it</figcaption></figure>
+    </div>
+    <div class="galnav"><button type="button" id="prev" aria-label="Previous screen">←</button><button type="button" id="next" aria-label="Next screen">→</button></div>
+    <figure class="shot"><img src="img/dash-overview.jpg" alt="Dashboard overview: time to I'm fixing, alerts per frame for each supervisor, things worth a look" loading="lazy"><figcaption class="cap">Priya's office screen: how fast alerts are picked up, and which frames fail most.</figcaption></figure>
+    <div class="pair">
+      <figure style="margin:0"><img src="img/dash-alert.jpg" alt="One alert's full story: fix report, messages and timeline" style="border-radius:14px" loading="lazy"><figcaption class="cap">One alert's full story, step by step.</figcaption></figure>
+      <figure style="margin:0"><img src="img/dash-plant-head.jpg" alt="Plant head's view: top alerts and what happened in plain sentences" style="border-radius:14px" loading="lazy"><figcaption class="cap">The plant head reads the story in plain sentences.</figcaption></figure>
+    </div>
+    <p class="cap" style="margin-top:32px">In the live demo, two phones and a laptop update each other in under a second.</p>
+  </div>
+</section>
+
+<!-- ACT 5 -->
+<section class="band">
+  <div class="wrap">
+    <p class="act">Act 5 · The payoff</p>
+    <h2>3 minutes, not a missed call.</h2>
+    <div class="nums">
+      <div class="num"><b>3<small> min</small></b><p>typical time until someone starts the fix</p>
+        <div class="bar"><div><span>QC Alert</span><i style="width:60%"></i><em>3 min</em></div><div class="old"><span>Target</span><i style="width:100%"></i><em>5 min</em></div></div></div>
+      <div class="num"><b>142<small> kg</small></b><p>bad yarn made per serious fault</p>
+        <div class="bar"><div><span>QC Alert</span><i style="width:57%"></i><em>142 kg</em></div><div class="old"><span>Phone calls</span><i style="width:100%"></i><em>250 kg</em></div></div></div>
+    </div>
+    <p class="cap">From a simulated month of data in the prototype, not a real mill. QC Alert doesn't find bad yarn sooner; it gets the fix started faster once a test fails.</p>
+    <div class="lessons">
+      <div><h3>Ask everyone the same questions</h3><p>Round 1 stopped us from solving the loudest complaint instead of the real one.</p></div>
+      <div><h3>The best feature was the one we deleted</h3><p>Cutting the yarn screens made the app clearer and closer to how the mill really works.</p></div>
+      <div><h3>Design for someone walking</h3><p>One big button and one question beat a careful form nobody fills in.</p></div>
+    </div>
+    <p class="next"><b style="color:var(--ink)">Next:</b> real logins, a real text message and call to the plant head, reading results straight from the lab machines, and a trial in a real mill shift.</p>
+  </div>
+</section>
+
+<footer class="band night">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:center;width:100%">
+    <div><h3>Try QC Alert yourself.</h3><p class="cap">Interaction Design Studio III, UID Gandhinagar · Team 11: Tanish, Mannur Thishya, Yagna Khandelwal. Demo sounds: “Incoming call – Marimba ringtone” by pogmothoin and “Upgrade” by mokasza (CC BY 4.0), “phone vibration buzz” by Sanderboah (CC0).</p></div>
+    <a class="btn" href="https://tanzolo96.github.io/Studio-3/">Open the live app</a>
+  </div>
+</footer>
+
+<script>
+{
+  const g = document.getElementById('gal');
+  const step = d => { const f = g.querySelector('figure'); g.scrollBy({ left: d * (f ? f.offsetWidth + 16 : 260), behavior: 'smooth' }); };
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  g.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+}
+</script>
+</body>
+</html>

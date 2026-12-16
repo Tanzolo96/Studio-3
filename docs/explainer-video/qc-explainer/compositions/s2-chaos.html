@@ -1,0 +1,77 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage-800.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; color: #0e0f11; }
+    #s2-ground { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 40%, #ffffff 0%, #f3f6ff 45%, #dce6ff 100%); }
+    .line { position: absolute; left: 0; right: 0; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 100px; letter-spacing: -0.025em; line-height: 1.04; }
+    .line em { font-style: normal; color: #ff5a1f; }
+    .sub { position: absolute; left: 0; right: 0; text-align: center; font-size: 44px; font-weight: 500; color: #5b6170; }
+    .w { display: inline-block; opacity: 0; }
+    .chaos { position: absolute; opacity: 0; }
+    .fc { border-radius: 24px; background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: 0 24px 60px rgba(30, 40, 90, 0.16); padding: 26px 32px; font-size: 32px; font-weight: 600; white-space: nowrap; }
+    .fc .meta { display: block; font-size: 24px; font-weight: 500; color: #6b7280; margin-top: 6px; }
+    .bubble { border-radius: 28px 28px 28px 8px; }
+    .bubble.me { border-radius: 28px 28px 8px 28px; background: #0e0f11; color: #fff; border-color: #0e0f11; }
+    .bubble.me .meta { color: #9aa0ad; }
+    .call { display: flex; align-items: center; gap: 22px; }
+    .call i { width: 22px; height: 22px; border-radius: 50%; background: #ff5a1f; flex: none; }
+    .paper { background: #fffdf6; border-radius: 10px; padding: 26px 32px 34px; font-family: "Inter", sans-serif; }
+    .paper .rule { height: 2px; background: #d8dcea; margin-top: 18px; width: 300px; }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-ground"></div>
+    <div id="s2-c1" class="chaos" style="left: 170px; top: 150px"><div class="fc call"><i></i><div>Missed call<span class="meta">Krish Patel · supervisor · 2 missed</span></div></div></div>
+    <div id="s2-c2" class="chaos" style="left: 1320px; top: 170px"><div class="fc bubble">Did you tell Krish?<span class="meta">Lab · 09:41</span></div></div>
+    <div id="s2-c3" class="chaos" style="left: 220px; top: 760px"><div class="fc bubble me">Nobody called me.<span class="meta">Krish · 10:20</span></div></div>
+    <div id="s2-c4" class="chaos" style="left: 1340px; top: 700px"><div class="fc paper">Register · page 47<div class="rule"></div><div class="rule"></div><div class="rule" style="width: 200px"></div></div></div>
+    <div id="s2-c5" class="chaos" style="left: 820px; top: 860px"><div class="fc bubble">Who's on it?<span class="meta">QC manager · 10:05</span></div></div>
+    <div id="s2-c6" class="chaos" style="left: 760px; top: 120px"><div class="fc">Is Frame 1 still running?</div></div>
+    <h2 id="s2-l1" class="line" style="top: 380px">The news travels by phone<br />and <em>memory.</em></h2>
+    <h2 id="s2-l2" class="line" style="top: 340px">Meanwhile, the frame<br />keeps <em>spinning.</em></h2>
+    <p id="s2-sub" class="sub" style="top: 640px">Every minute makes more bad yarn.</p>
+  </div>
+  <script>
+    (function () {
+      const root = document.getElementById("s2");
+      root.querySelectorAll(".line, .sub").forEach((l) => {
+        const out = [];
+        l.childNodes.forEach((n) => {
+          if (n.nodeType === 3) {
+            n.textContent.split(/(\s+)/).forEach((p) => {
+              if (!p) return;
+              if (/^\s+$/.test(p)) out.push(document.createTextNode(p));
+              else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; out.push(s); }
+            });
+          } else if (n.nodeName === "BR") out.push(n.cloneNode());
+          else { const s = document.createElement("span"); s.className = "w"; s.appendChild(n.cloneNode(true)); out.push(s); }
+        });
+        l.replaceChildren(...out);
+      });
+      const tl = gsap.timeline({ paused: true });
+      const words = (sel, t) => tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.07, ease: "power2.out" }, t);
+      const out = (sel, t) => tl.fromTo(sel, { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, t);
+
+      // The old way: messages pile up from every side, each at its own depth
+      const cards = [
+        ["#s2-c1", 0.1, -1, -1, 1.0, 0],
+        ["#s2-c2", 0.5, 1, -1, 0.9, 1.5],
+        ["#s2-c6", 0.9, 0, -1, 0.82, 3],
+        ["#s2-c3", 1.4, -1, 1, 1.05, 0],
+        ["#s2-c4", 1.9, 1, 1, 0.95, 0],
+        ["#s2-c5", 2.4, 0, 1, 0.88, 2.5],
+      ];
+      cards.forEach(([sel, t, dx, dy, s, b]) => {
+        tl.fromTo(sel, { opacity: 0, scale: s * 0.7, filter: "blur(12px)", x: -dx * 60, y: -dy * 40 }, { opacity: 1, scale: s, filter: "blur(" + b + "px)", x: 0, y: 0, duration: 0.9, ease: "expo.out" }, t);
+        // slow drift outward while the line is read (parallax by depth)
+        tl.fromTo(sel, { x: 0, y: 0 }, { x: dx * 40 * s, y: dy * 24 * s, duration: 4.9 - t, ease: "none", immediateRender: false }, t + 0.9);
+        // scatter
+        tl.fromTo(sel, { opacity: 1 }, { opacity: 0, x: dx * 420 + (dx === 0 ? 0 : 0), y: dy * 260, scale: s * 1.2, filter: "blur(18px)", duration: 0.5, ease: "power3.in", immediateRender: false }, 5.0);
+      });
+      words("#s2-l1", 1.2);
+      out("#s2-l1", 5.0);
+      words("#s2-l2", 5.6);
+      words("#s2-sub", 7.4);
+      window.__timelines["s2"] = tl;
+    })();
+  </script>
+</template>
